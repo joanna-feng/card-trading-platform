@@ -76,27 +76,29 @@ async function testOracleConnection() {
     });
 }
 
-async function fetchDemotableFromDb() {
+async function fetchAppUser() {
     return await withOracleDB(async (connection) => {
-        const result = await connection.execute('SELECT * FROM DEMOTABLE');
+        const result = await connection.execute('SELECT * FROM AppUser');
         return result.rows;
     }).catch(() => {
         return [];
     });
 }
 
-async function initiateDemotable() {
+async function initiateAppUser() {
     return await withOracleDB(async (connection) => {
         try {
-            await connection.execute(`DROP TABLE DEMOTABLE`);
+            await connection.execute(`DROP TABLE AppUser`);
         } catch(err) {
             console.log('Table might not exist, proceeding to create...');
         }
 
         const result = await connection.execute(`
-            CREATE TABLE DEMOTABLE (
-                id NUMBER PRIMARY KEY,
-                name VARCHAR2(20)
+            CREATE TABLE AppUser (
+                userID NUMBER PRIMARY KEY,
+                username VARCHAR2(50),
+                email VARCHAR2(100),
+                address VARCHAR2(200)
             )
         `);
         return true;
@@ -119,34 +121,70 @@ async function insertDemotable(id, name) {
     });
 }
 
-async function updateNameDemotable(oldName, newName) {
+// async function updateNameDemotable(oldName, newName) {
+//     return await withOracleDB(async (connection) => {
+//         const result = await connection.execute(
+//             `UPDATE DEMOTABLE SET name=:newName where name=:oldName`,
+//             [newName, oldName],
+//             { autoCommit: true }
+//         );
+
+//         return result.rowsAffected && result.rowsAffected > 0;
+//     }).catch(() => {
+//         return false;
+//     });
+// }
+
+// async function countDemotable() {
+//     return await withOracleDB(async (connection) => {
+//         const result = await connection.execute('SELECT Count(*) FROM DEMOTABLE');
+//         return result.rows[0][0];
+//     }).catch(() => {
+//         return -1;
+//     });
+// }
+
+// ----------------------------------------------------------
+// AppUser related functions
+// 1. Insert
+async function insertAppUser(userID, username, email, address) {
     return await withOracleDB(async (connection) => {
         const result = await connection.execute(
-            `UPDATE DEMOTABLE SET name=:newName where name=:oldName`,
-            [newName, oldName],
+            `INSERT INTO AppUser(userID, username, email, address) 
+             VALUES (:userID, :username, :email, :address)`,
+            { userID, username, email, address },
             { autoCommit: true }
         );
-
         return result.rowsAffected && result.rowsAffected > 0;
-    }).catch(() => {
+    }).catch((err) => {
+        console.error('Insert AppUser error:', err);
         return false;
     });
 }
 
-async function countDemotable() {
+
+
+// 5. Projection
+// Fetch specific columns from AppUser table
+async function projectionAppUser(columns) {
     return await withOracleDB(async (connection) => {
-        const result = await connection.execute('SELECT Count(*) FROM DEMOTABLE');
-        return result.rows[0][0];
-    }).catch(() => {
-        return -1;
+        const query = `SELECT ${columns.join(', ')} FROM AppUser`;
+        const result = await connection.execute(query);
+        return result.rows; // returns an array of arrays, exactly what frontend expects
+    }).catch((err) => {
+        console.error('Error fetching projection:', err);
+        return [];
     });
 }
 
+
+
 module.exports = {
     testOracleConnection,
-    fetchDemotableFromDb,
-    initiateDemotable, 
-    insertDemotable, 
-    updateNameDemotable, 
-    countDemotable
+    fetchAppUser,
+    initiateAppUser,  
+    // updateNameDemotable, 
+    // countDemotable,
+    insertAppUser, // 1
+    projectionAppUser // 5
 };

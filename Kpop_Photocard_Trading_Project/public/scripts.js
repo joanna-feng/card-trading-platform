@@ -28,32 +28,31 @@ async function checkDbConnection() {
     statusElem.style.display = 'inline';
 
     response.text()
-    .then((text) => {
-        statusElem.textContent = text;
-    })
-    .catch((error) => {
-        statusElem.textContent = 'connection timed out';  // Adjust error handling if required.
-    });
+        .then((text) => {
+            statusElem.textContent = text;
+        })
+        .catch((error) => {
+            statusElem.textContent = 'connection timed out';  // Adjust error handling if required.
+        });
 }
 
-// Fetches data from the demotable and displays it.
+// Fetches data from the app table and displays it.
 async function fetchAndDisplayUsers() {
-    const tableElement = document.getElementById('demotable');
+    const tableElement = document.getElementById('appUserTable');
     const tableBody = tableElement.querySelector('tbody');
-
-    const response = await fetch('/demotable', {
-        method: 'GET'
-    });
-
+    
+    const response = await fetch('/fetch-appuser', { method: 'GET' });
     const responseData = await response.json();
-    const demotableContent = responseData.data;
-
-    // Always clear old, already fetched data before new fetching process.
+    const users = responseData.data || [];
+    
+    // Clear existing rows
     if (tableBody) {
         tableBody.innerHTML = '';
     }
-
-    demotableContent.forEach(user => {
+    
+    // Populate table
+    users.forEach(user => {
+    
         const row = tableBody.insertRow();
         user.forEach((field, index) => {
             const cell = row.insertCell(index);
@@ -62,95 +61,85 @@ async function fetchAndDisplayUsers() {
     });
 }
 
-// This function resets or initializes the demotable.
-async function resetDemotable() {
-    const response = await fetch("/initiate-demotable", {
-        method: 'POST'
-    });
-    const responseData = await response.json();
+// This function resets or initializes the app user table.
+async function resetAppUserTable() {
+    const response = await fetch('/initiate-appuser', { method: 'POST' });
 
-    if (responseData.success) {
-        const messageElement = document.getElementById('resetResultMsg');
-        messageElement.textContent = "demotable initiated successfully!";
-        fetchTableData();
+    const result = await response.json();
+    const msgElem = document.getElementById('resetResultMsg');
+
+    if (result.success) {
+        msgElem.textContent = 'AppUser table reset successfully!';
+        fetchAndDisplayUsers();
     } else {
-        alert("Error initiating table!");
+        msgElem.textContent = 'Error resetting AppUser table!';
     }
 }
 
-// Inserts new records into the demotable.
-async function insertDemotable(event) {
+
+// 1. Inserts a new AppUser into the AppUser table
+async function insertAppUser(event) {
     event.preventDefault();
 
-    const idValue = document.getElementById('insertId').value;
-    const nameValue = document.getElementById('insertName').value;
+    const userIDValue = document.getElementById('insertUserID').value;
+    const usernameValue = document.getElementById('insertUsername').value;
+    const emailValue = document.getElementById('insertEmail').value;
+    const addressValue = document.getElementById('insertAddress').value;
 
-    const response = await fetch('/insert-demotable', {
+    const response = await fetch('/insert-appuser', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-            id: idValue,
-            name: nameValue
+            userID: userIDValue,
+            username: usernameValue,
+            email: emailValue,
+            address: addressValue
         })
     });
 
     const responseData = await response.json();
-    const messageElement = document.getElementById('insertResultMsg');
+    const messageElement = document.getElementById('insertAppUserMsg');
 
     if (responseData.success) {
-        messageElement.textContent = "Data inserted successfully!";
-        fetchTableData();
+        messageElement.textContent = "User inserted successfully!";
+        fetchAndDisplayUsers();
     } else {
-        messageElement.textContent = "Error inserting data!";
+        messageElement.textContent = "Error inserting user!";
     }
 }
 
-// Updates names in the demotable.
-async function updateNameDemotable(event) {
-    event.preventDefault();
 
-    const oldNameValue = document.getElementById('updateOldName').value;
-    const newNameValue = document.getElementById('updateNewName').value;
+// 5. Perform projection on AppUser
+async function projectAppUser() {
+    clearTable('projectionTablesContainer'); // clear previous table
 
-    const response = await fetch('/update-name-demotable', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            oldName: oldNameValue,
-            newName: newNameValue
-        })
-    });
+    // Get checked columns
+    const checkboxes = document.querySelectorAll('#appUserProjectionForm input[type="checkbox"]:checked');
+    const columns = Array.from(checkboxes).map(cb => cb.name.toUpperCase());
 
-    const responseData = await response.json();
-    const messageElement = document.getElementById('updateNameResultMsg');
-
-    if (responseData.success) {
-        messageElement.textContent = "Name updated successfully!";
-        fetchTableData();
-    } else {
-        messageElement.textContent = "Error updating name!";
+    if (columns.length === 0) {
+        alert('Please select at least one column!');
+        return;
     }
-}
 
-// Counts rows in the demotable.
-// Modify the function accordingly if using different aggregate functions or procedures.
-async function countDemotable() {
-    const response = await fetch("/count-demotable", {
-        method: 'GET'
-    });
+    try {
+        const response = await fetch('/project-appuser', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ columns })
+        });
 
-    const responseData = await response.json();
-    const messageElement = document.getElementById('countResultMsg');
+        const { data } = await response.json();
 
-    if (responseData.success) {
-        const tupleCount = responseData.count;
-        messageElement.textContent = `The number of tuples in demotable: ${tupleCount}`;
-    } else {
-        alert("Error in count demotable!");
+        // Convert column names to metaData format
+        const metaData = columns.map(col => ({ name: col }));
+
+        createTable(metaData, data, 'AppUser Projection', 'projectionTablesContainer');
+
+    } catch (err) {
+        console.error('Error fetching projected data:', err);
     }
 }
 
@@ -158,17 +147,24 @@ async function countDemotable() {
 // ---------------------------------------------------------------
 // Initializes the webpage functionalities.
 // Add or remove event listeners based on the desired functionalities.
-window.onload = function() {
+window.onload = function () {
     checkDbConnection();
     fetchTableData();
-    document.getElementById("resetDemotable").addEventListener("click", resetDemotable);
-    document.getElementById("insertDemotable").addEventListener("submit", insertDemotable);
-    document.getElementById("updataNameDemotable").addEventListener("submit", updateNameDemotable);
-    document.getElementById("countDemotable").addEventListener("click", countDemotable);
+
+    document.getElementById("resetAppUserTable")
+        .addEventListener("click", resetAppUserTable);
+
+    const insertAppUserForm = document.getElementById("insertAppUserForm");
+    if (insertAppUserForm) {
+        insertAppUserForm.addEventListener("submit", insertAppUser);
+    }
 };
+
 
 // General function to refresh the displayed table data. 
 // You can invoke this after any table-modifying operation to keep consistency.
 function fetchTableData() {
     fetchAndDisplayUsers();
 }
+
+

@@ -64,5 +64,58 @@ router.get('/count-demotable', async (req, res) => {
     }
 });
 
+// ----------------------------------------------------------
+// AppUser TABLE operations
+
+// Fetch all users (full table)
+router.get('/fetch-appuser', async (req, res) => {
+    try {
+        const data = await appService.fetchAppUser();
+        res.json({ data });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ data: [] });
+    }
+});
+
+// Reset AppUser table (drop + recreate)
+router.post('/initiate-appuser', async (req, res) => {
+    const created = await appService.initiateAppUser();
+    if (created) {
+        res.json({ success: true });
+    } else {
+        res.status(500).json({ success: false });
+    }
+});
+
+// Insert a new AppUser
+router.post("/insert-appuser", async (req, res) => {
+    const { userID, username, email, address } = req.body;
+
+    const insertResult = await appService.insertAppUser(userID, username, email, address);
+
+    if (insertResult) {
+        res.json({ success: true });
+    } else {
+        res.status(500).json({ success: false });
+    }
+});
+
+// Projection endpoint
+router.post('/project-appuser', async (req, res) => {
+    const { columns } = req.body;
+
+    if (!Array.isArray(columns) || columns.length === 0) {
+        return res.status(400).json({ error: 'No columns provided for projection' });
+    }
+
+    try {
+        const data = await appService.projectionAppUser(columns);
+        res.json({ data });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Error fetching projected data' });
+    }
+});
 
 module.exports = router;
