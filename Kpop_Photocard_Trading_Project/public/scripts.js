@@ -158,12 +158,61 @@ async function fetchAndDisplayWishList() {
 
 
 // 5. Perform projection on AppUser
-async function projectAppUser() {
-    clearTable('projectionTablesContainer'); // clear previous table
+// Clear the projection container
+function clearTable(containerId) {
+    const container = document.getElementById(containerId);
+    if (container) container.innerHTML = '';
+}
 
-    // Get checked columns
+// Dynamically create a table for projected columns
+function createTable(columns, rows, title, containerId) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    // Add a title
+    const h3 = document.createElement('h3');
+    h3.textContent = title;
+    container.appendChild(h3);
+
+    // Create table element
+    const table = document.createElement('table');
+    table.style.borderCollapse = 'collapse';
+    table.style.marginBottom = '20px';
+
+    // Create table header
+    const thead = table.createTHead();
+    const headRow = thead.insertRow();
+    columns.forEach(col => {
+        const th = document.createElement('th');
+        th.textContent = col.name;
+        th.style.border = '1px solid #000';
+        th.style.padding = '8px';
+        th.style.backgroundColor = '#f2f2f2';
+        headRow.appendChild(th);
+    });
+
+    // Create table body
+    const tbody = table.createTBody();
+    rows.forEach(row => {
+        const tr = tbody.insertRow();
+        columns.forEach((col, i) => {
+            const td = tr.insertCell();
+            td.textContent = row[i];
+            td.style.border = '1px solid #000';
+            td.style.padding = '8px';
+        });
+    });
+
+    container.appendChild(table);
+}
+
+// Project selected columns from AppUser
+async function projectAppUser() {
+    clearTable('projectionTablesContainer'); // clear previous projection
+
+    // Get selected checkboxes
     const checkboxes = document.querySelectorAll('#appUserProjectionForm input[type="checkbox"]:checked');
-    const columns = Array.from(checkboxes).map(cb => cb.name.toUpperCase());
+    const columns = Array.from(checkboxes).map(cb => cb.name);
 
     if (columns.length === 0) {
         alert('Please select at least one column!');
@@ -171,6 +220,7 @@ async function projectAppUser() {
     }
 
     try {
+        // Fetch projected data from backend
         const response = await fetch('/project-appuser', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -179,15 +229,19 @@ async function projectAppUser() {
 
         const { data } = await response.json();
 
-        // Convert column names to metaData format
+        // Convert column names to objects for createTable
         const metaData = columns.map(col => ({ name: col }));
 
+        // Render the projected table
         createTable(metaData, data, 'AppUser Projection', 'projectionTablesContainer');
 
     } catch (err) {
         console.error('Error fetching projected data:', err);
+        const msgElem = document.getElementById('projectMsg');
+        if (msgElem) msgElem.textContent = 'Error fetching projected data. Check console.';
     }
 }
+
 
 
 // ---------------------------------------------------------------
