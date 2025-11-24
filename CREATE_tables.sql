@@ -14,11 +14,17 @@ create table AppUser (
     address varchar(150)
 );
 
+CREATE TABLE DebutInfo (
+    debutDate date primary key,
+    generation int 
+);
+
 create table KpopGroup (
     groupName  varchar(50) primary key,
-    foreign key (debutDate) references DebutInfo(debutDate),
+    debutDate  date,
     generation int,
-    company    varchar(30)
+    company    varchar(30),
+    foreign key (debutDate) references DebutInfo(debutDate)
 );
 
 create table FemaleGroup (
@@ -41,11 +47,6 @@ create table MaleGroup (
         on delete cascade
 );
 -- ON DELETE CASCADE: if supertype row is removed, the subtype row must go to keep ISA consistent
-
-CREATE TABLE DebutInfo (
-    debutDate date primary key,
-    generation int 
-);
 
 create table OwnsChannel (
     region    varchar(50) not null,
