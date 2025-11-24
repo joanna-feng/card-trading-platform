@@ -84,6 +84,8 @@ insert into Photocard(cardID, releaseDate, album) values (1002, date '2020-10-02
 insert into Photocard(cardID, releaseDate, album) values (1003, date '2017-11-17', 'Perfect Velvet');
 insert into Photocard(cardID, releaseDate, album) values (1004, date '2017-02-13', 'You Never Walk Alone');
 insert into Photocard(cardID, releaseDate, album) values (1005, date '2018-12-13', 'Love Shot');
+insert into Photocard(cardID, releaseDate, album) values (1006, date '2017-06-01', 'Signal');
+insert into Photocard(cardID, releaseDate, album) values (1007, date '2017-06-15', 'Signal');
 
 insert into MemberBelongsTo(memberID, memberName, birthdate, groupName) values (201, 'Nayeon', date '1995-09-22', 'TWICE');
 insert into MemberBelongsTo(memberID, memberName, birthdate, groupName) values (202, 'Jisoo', date '1995-01-03', 'BLACKPINK');
@@ -96,6 +98,8 @@ insert into Features(cardID, memberID) values (1002, 202);
 insert into Features(cardID, memberID) values (1003, 203);
 insert into Features(cardID, memberID) values (1004, 205);
 insert into Features(cardID, memberID) values (1005, 204);
+insert into Features(cardID, memberID) values (1006, 201); 
+insert into Features(cardID, memberID) values (1007, 201); 
 
 insert into HasWishList(userID, cardID, preferenceRanking) values (1, 1002, 1);
 insert into HasWishList(userID, cardID, preferenceRanking) values (1, 1004, 2);
@@ -108,6 +112,13 @@ insert into HasCollection(userID, cardID) values (2, 1003);
 insert into HasCollection(userID, cardID) values (3, 1002);
 insert into HasCollection(userID, cardID) values (4, 1004);
 insert into HasCollection(userID, cardID) values (5, 1005);
+insert into HasCollection(userID, cardID) values (1, 1006);
+insert into HasCollection(userID, cardID) values (1, 1007);
+insert into HasCollection(userID, cardID) values (2, 1001);
+insert into HasCollection(userID, cardID) values (2, 1006);
+insert into HasCollection(userID, cardID) values (2, 1007);
+insert into HasCollection(userID, cardID) values (3, 1006); 
+insert into HasCollection(userID, cardID) values (5, 1007);
 
 insert into ParticipateInTrade(tradeID, status, userID1, userID2) values (9001, 'pending', 1, 2);
 insert into ParticipateInTrade(tradeID, status, userID1, userID2) values (9002, 'completed', 2, 3);
@@ -121,16 +132,24 @@ insert into Exchanges(cardID, tradeID) values (1002, 9002);
 insert into Exchanges(cardID, tradeID) values (1005, 9002);
 insert into Exchanges(cardID, tradeID) values (1004, 9005);
 
-insert into CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
-values (3001, 'open',   TO_TIMESTAMP('2025-10-01 10:00:00', 'YYYY-MM-DD HH24:MI:SS'), 1, 'Canada');
-insert into CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
-values (3002, 'open',   TO_TIMESTAMP('2025-10-02 11:30:00', 'YYYY-MM-DD HH24:MI:SS'), 2, 'USA');
-insert into CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
-values (3003, 'closed', TO_TIMESTAMP('2025-10-03 09:15:00', 'YYYY-MM-DD HH24:MI:SS'), 3, 'Korea');
-insert into CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
-values (3004, 'open',   TO_TIMESTAMP('2025-10-04 21:45:00', 'YYYY-MM-DD HH24:MI:SS'), 4, 'Japan');
-insert into CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
-values (3005, 'open',   TO_TIMESTAMP('2025-10-05 14:20:00', 'YYYY-MM-DD HH24:MI:SS'), 5, 'China');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3001, 'open',   TO_TIMESTAMP('2025-10-01 10:00:00', 'YYYY-MM-DD HH24:MI:SS'), 1, 'Canada');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3006, 'open',   TO_TIMESTAMP('2025-10-02 09:00:00', 'YYYY-MM-DD HH24:MI:SS'), 1, 'Canada');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3007, 'closed', TO_TIMESTAMP('2025-10-03 15:30:00', 'YYYY-MM-DD HH24:MI:SS'), 1, 'Canada');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3008, 'open',   TO_TIMESTAMP('2025-10-04 20:10:00', 'YYYY-MM-DD HH24:MI:SS'), 1, 'Canada');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3002, 'open',   TO_TIMESTAMP('2025-10-02 11:30:00', 'YYYY-MM-DD HH24:MI:SS'), 2, 'USA');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3009, 'closed', TO_TIMESTAMP('2025-10-05 18:45:00', 'YYYY-MM-DD HH24:MI:SS'), 2, 'USA');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3003, 'closed', TO_TIMESTAMP('2025-10-03 09:15:00', 'YYYY-MM-DD HH24:MI:SS'), 3, 'Korea');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3004, 'open',   TO_TIMESTAMP('2025-10-04 21:45:00', 'YYYY-MM-DD HH24:MI:SS'), 4, 'Japan');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3005, 'open',   TO_TIMESTAMP('2025-10-05 14:20:00', 'YYYY-MM-DD HH24:MI:SS'), 5, 'China');
 
 insert into OfferToTradeOn(postID, cardID) values (3001, 1001);
 insert into OfferToTradeOn(postID, cardID) values (3002, 1003);
