@@ -34,7 +34,7 @@ create table AppUser (
 
 create table KpopGroup (
     groupName  varchar(50) primary key,
-    debutDate  date,
+    foreign key (debutDate) references DebutInfo(debutDate),
     generation int,
     company    varchar(30)
 );
@@ -59,6 +59,11 @@ create table MaleGroup (
         on delete cascade
 );
 -- ON DELETE CASCADE: if supertype row is removed, the subtype row must go to keep ISA consistent
+
+CREATE TABLE DebutInfo (
+    debutDate date primary key,
+    generation int 
+);
 
 create table OwnsChannel (
     region    varchar(50) not null,
@@ -104,7 +109,7 @@ create table Features (
     foreign key (cardID) references Photocard(cardID)
         on delete cascade,
     foreign key (memberID) references MemberBelongsTo(memberID)
-        on delete set null
+        on delete cascade
 );
 -- ON DELETE CASCADE: if a card is deleted then there is no such a "features in" relationship
 -- ON DELETE set null: A card still exists if the member it features is deleted
@@ -238,6 +243,12 @@ insert into MaleGroup(groupName) values ('EXO');
 insert into MaleGroup(groupName) values ('SEVENTEEN');
 insert into MaleGroup(groupName) values ('Stray Kids');
 insert into MaleGroup(groupName) values ('NCT');
+
+INSERT INTO DebutInfo (debutDate, generation) VALUES ('1996-09-07', 1);
+INSERT INTO DebutInfo (debutDate, generation) VALUES ('2004-02-06', 2);
+INSERT INTO DebutInfo (debutDate, generation) VALUES ('2015-10-20', 3);
+INSERT INTO DebutInfo (debutDate, generation) VALUES ('2013-06-12', 3);
+INSERT INTO DebutInfo (debutDate, generation) VALUES ('2020-11-17', 4);
 
 insert into OwnsChannel(region, channelID, groupName) values ('Canada', 1, 'TWICE');
 insert into OwnsChannel(region, channelID, groupName) values ('Canada', 2, 'BTS');
