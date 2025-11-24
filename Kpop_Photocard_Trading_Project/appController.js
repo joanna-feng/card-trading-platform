@@ -1,7 +1,7 @@
 const express = require('express');
 const appService = require('./appService');
 
-const router = express.Router();
+const router = express.Router(); 
 
 // ----------------------------------------------------------
 // API endpoints
@@ -61,6 +61,17 @@ router.get('/count-demotable', async (req, res) => {
             success: false, 
             count: tableCount
         });
+    }
+});
+
+router.post('/update-user', async (req, res) => {
+    const { userID, username, email, address } = req.body;
+    const ok = await appService.updateAppUser(userID, username, email, address);
+
+    if (ok) {
+        res.json({ success: true });
+    } else {
+        res.status(500).json({ success: false });
     }
 });
 

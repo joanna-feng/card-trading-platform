@@ -8,7 +8,7 @@
  * adjust or expand these functions to match both your 
  *   backend endpoints 
  * and 
- *   HTML structure.
+ *   HTML structure. 
  * 
  */
 
@@ -154,6 +154,37 @@ async function countDemotable() {
     }
 }
 
+//update AppUser table
+async function updateAppUser(event) {
+    event.preventDefault();
+
+    const userID = document.getElementById('updateUserID').value;
+    const username = document.getElementById('updateUsername').value;
+    const email = document.getElementById('updateEmail').value;
+    const address = document.getElementById('updateAddress').value;
+
+    const response = await fetch('/update-user', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            userID,
+            username,
+            email,
+            address
+        })
+    });
+
+    const data = await response.json();
+    const msg = document.getElementById('updateUserResultMsg');
+
+    if (data.success) {
+        msg.textContent = "User updated successfully!";
+    } else {
+        msg.textContent = "Error updating user.";
+    }
+}
 
 // ---------------------------------------------------------------
 // Initializes the webpage functionalities.
@@ -165,6 +196,7 @@ window.onload = function() {
     document.getElementById("insertDemotable").addEventListener("submit", insertDemotable);
     document.getElementById("updataNameDemotable").addEventListener("submit", updateNameDemotable);
     document.getElementById("countDemotable").addEventListener("click", countDemotable);
+    document.getElementById("updateAppUserForm").addEventListener("submit", updateAppUser);
 };
 
 // General function to refresh the displayed table data. 

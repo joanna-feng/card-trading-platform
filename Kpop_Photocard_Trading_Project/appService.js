@@ -1,7 +1,7 @@
 const oracledb = require('oracledb');
 const loadEnvFile = require('./utils/envUtil');
 
-const envVariables = loadEnvFile('./.env');
+const envVariables = loadEnvFile('./.env'); 
 
 // Database configuration setup. Ensure your .env file has the required database credentials.
 const dbConfig = {
@@ -133,6 +133,24 @@ async function updateNameDemotable(oldName, newName) {
     });
 }
 
+async function updateAppUser(userID, username, email, address) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            UPDATE AppUser
+            SET username = :username,
+                email    = :email,
+                address  = :address
+            WHERE userID = :userID
+            `,
+            { userID, username, email, address },
+            { autoCommit: true }
+        );
+
+        return result.rowsAffected > 0;
+    }).catch(() => false);
+}
+
 async function countDemotable() {
     return await withOracleDB(async (connection) => {
         const result = await connection.execute('SELECT Count(*) FROM DEMOTABLE');
@@ -148,5 +166,6 @@ module.exports = {
     initiateDemotable, 
     insertDemotable, 
     updateNameDemotable, 
-    countDemotable
+    countDemotable,
+    updateAppUser
 };
