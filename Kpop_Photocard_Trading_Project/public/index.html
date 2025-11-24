@@ -32,12 +32,29 @@
             <th>Address</th>
         </tr>
     </thead>
-    <tbody>
-    </tbody>
+    <tbody></tbody>
 </table>
 
 <button id="resetAppUserTable">Reset Table</button>
 <div id="resetResultMsg"></div>
+
+<br><hr><br>
+
+<!-- ========================== HasWishList Table ========================== -->
+<h2>Show HasWishList Table</h2>
+
+<table id="wishListTable">
+    <thead>
+        <tr>
+            <th>UserID</th>
+            <th>CardID</th>
+            <th>Preference Ranking</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<div id="wishlist-message"></div>
 
 <br><hr><br>
 
@@ -57,6 +74,20 @@
 
 <br><hr><br>
 
+<!-- ========================== HasWishList Insert Form ========================== -->
+<h2>Insert into HasWishList</h2>
+
+<form id="insertHasWishForm">
+    UserID: <input type="text" id="insertWishUserID" required> <br><br>
+    CardID: <input type="text" id="insertWishCardID" required> <br><br>
+    Preference Ranking: <input type="number" id="insertWishPrefRank" required> <br><br>
+    <button type="submit">Insert</button>
+</form>
+
+<p id="insertHasWishMsg"></p>
+
+<br><hr><br>
+
 <!-- ========================== AppUser Projection ========================== -->
 <h2>Project Columns from AppUser</h2>
 
@@ -73,7 +104,16 @@
 <div id="projectionTablesContainer"></div>
 <p id="projectMsg"></p>
 
+<!-- ========================== JS ========================== -->
 <script src="scripts.js"></script>
+
+<script>
+    // Attach listener for inserting wishlist
+    const insertHasWishForm = document.getElementById("insertHasWishForm");
+    if (insertHasWishForm) {
+        insertHasWishForm.addEventListener("submit", insertHasWishList);
+    }
+</script>
 
 </body>
 </html>

@@ -70,7 +70,7 @@ async function resetAppUserTable() {
 
     if (result.success) {
         msgElem.textContent = 'AppUser table reset successfully!';
-        fetchAndDisplayUsers();
+        fetchTableData(); // this refreshes both AppUser and HasWishList tables
     } else {
         msgElem.textContent = 'Error resetting AppUser table!';
     }
@@ -109,6 +109,52 @@ async function insertAppUser(event) {
         messageElement.textContent = "Error inserting user!";
     }
 }
+
+async function insertHasWishList(event) {
+    event.preventDefault();
+
+    const userID = Number(document.getElementById("insertWishUserID").value);
+    const cardID = Number(document.getElementById("insertWishCardID").value);
+    const prefRank = Number(document.getElementById("insertWishPrefRank").value)
+    
+    const response = await fetch("/insertWishlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userID, cardID, preferenceRanking: prefRank })
+    });
+
+    const result = await response.json();
+    const msg = document.getElementById("insertHasWishMsg");
+
+    if (result.success) {
+        msg.textContent = "Insert successful!";
+        msg.style.color = "green";
+    } else {
+        msg.textContent = result.message || "Insert failed.";
+        msg.style.color = "red";
+    }
+}
+
+async function fetchAndDisplayWishList() {
+    const tableElement = document.getElementById('wishListTable');
+    const tableBody = tableElement.querySelector('tbody');
+
+    const response = await fetch('/fetch-haswishlist', { method: 'GET' });
+    const responseData = await response.json();
+    const rows = responseData.data || [];
+
+    tableBody.innerHTML = '';
+
+    rows.forEach(row => {
+        const tr = tableBody.insertRow();
+        row.forEach((field, index) => {
+            const cell = tr.insertCell(index);
+            cell.textContent = field;
+        });
+    });
+}
+
+
 
 
 // 5. Perform projection on AppUser
@@ -165,6 +211,7 @@ window.onload = function () {
 // You can invoke this after any table-modifying operation to keep consistency.
 function fetchTableData() {
     fetchAndDisplayUsers();
+    fetchAndDisplayWishList();
 }
 
 

@@ -107,42 +107,6 @@ async function initiateAppUser() {
     });
 }
 
-async function insertDemotable(id, name) {
-    return await withOracleDB(async (connection) => {
-        const result = await connection.execute(
-            `INSERT INTO DEMOTABLE (id, name) VALUES (:id, :name)`,
-            [id, name],
-            { autoCommit: true }
-        );
-
-        return result.rowsAffected && result.rowsAffected > 0;
-    }).catch(() => {
-        return false;
-    });
-}
-
-// async function updateNameDemotable(oldName, newName) {
-//     return await withOracleDB(async (connection) => {
-//         const result = await connection.execute(
-//             `UPDATE DEMOTABLE SET name=:newName where name=:oldName`,
-//             [newName, oldName],
-//             { autoCommit: true }
-//         );
-
-//         return result.rowsAffected && result.rowsAffected > 0;
-//     }).catch(() => {
-//         return false;
-//     });
-// }
-
-// async function countDemotable() {
-//     return await withOracleDB(async (connection) => {
-//         const result = await connection.execute('SELECT Count(*) FROM DEMOTABLE');
-//         return result.rows[0][0];
-//     }).catch(() => {
-//         return -1;
-//     });
-// }
 
 // ----------------------------------------------------------
 // AppUser related functions
@@ -162,6 +126,58 @@ async function insertAppUser(userID, username, email, address) {
     });
 }
 
+async function insertHasWishList(userID, cardID, preferenceRanking) {
+    return await withOracleDB(async (connection) => {
+        try {
+            const result = await connection.execute(
+                `INSERT INTO HasWishList(userID, cardID, preferenceRanking)
+                 VALUES (:userID, :cardID, :prefRank)`,
+                { 
+                    userID, 
+                    cardID, 
+                    prefRank: preferenceRanking 
+                },
+                { autoCommit: true }
+            );
+            console.log("INSERT_HASWISHLIST: Success!");
+            return result.rowsAffected && result.rowsAffected > 0;
+        } catch (error) {
+            if (error.message.includes("ORA-02291")) {
+                console.log("INSERT_HASWISHLIST: Foreign key violation:", error.message);
+            } else {
+                console.log("INSERT_HASWISHLIST: Error:", error.message);
+            }
+            return false;
+        }
+    });
+}
+
+async function fetchHasWishList() {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute('SELECT * FROM HasWishList');
+        return result.rows;
+    }).catch(() => {
+        return [];
+    });
+}
+
+async function resetAppUserTableAndWishList() {
+    return await withOracleDB(async (connection) => {
+        try {
+            // Clear HasWishList first (child table)
+            await connection.execute(`DELETE FROM HasWishList`);
+            
+            // Then clear AppUser (parent table)
+            await connection.execute(`DELETE FROM AppUser`);
+            
+            await connection.commit();
+            return true;
+        } catch (err) {
+            console.error('Error resetting AppUser and HasWishList:', err);
+            return false;
+        }
+    });
+}
 
 
 // 5. Projection
@@ -186,5 +202,8 @@ module.exports = {
     // updateNameDemotable, 
     // countDemotable,
     insertAppUser, // 1
+    insertHasWishList,
+    fetchHasWishList,
+    resetAppUserTableAndWishList,
     projectionAppUser // 5
 };
