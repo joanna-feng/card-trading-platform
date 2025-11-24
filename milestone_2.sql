@@ -18,6 +18,7 @@ drop table MaleGroup;
 drop table MixGroup;
 drop table FemaleGroup;
 drop table KpopGroup;
+drop table debutInfo;
 drop table AppUser;
 drop table Market;
 
