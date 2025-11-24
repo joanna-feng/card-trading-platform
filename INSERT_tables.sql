@@ -13,6 +13,26 @@ insert into AppUser(userID, username, email, address) values (3, 'jay', 'jay@exa
 insert into AppUser(userID, username, email, address) values (4, 'yuki', 'yuki@example.com', 'Osaka, Japan');
 insert into AppUser(userID, username, email, address) values (5, 'han', 'han@example.com', 'Seoul, Korea');
 
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '1996-09-07', 1);
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2004-02-06', 2);
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2015-10-20', 3);
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2013-06-12', 3);
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2020-11-17', 4);
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2016-08-08', 3);  
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2014-08-01', 3);  
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2021-12-01', 4);  
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2022-08-01', 4);  
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2017-07-19', 3);  
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2020-09-21', 4);  
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2010-09-30', 2);  
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2022-10-28', 4);  
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2014-04-07', 3);  
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2013-06-13', 3);  
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2012-04-08', 2);  
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2015-05-26', 3);  
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2018-03-25', 4);  
+INSERT INTO DebutInfo (debutDate, generation) VALUES (date '2016-04-09', 3);  
+
 insert into KpopGroup(groupName, debutDate, generation, company) values ('TWICE', date '2015-10-20', 3, 'JYP Entertainment');
 insert into KpopGroup(groupName, debutDate, generation, company) values ('BLACKPINK', date '2016-08-08', 3, 'YG Entertainment');
 insert into KpopGroup(groupName, debutDate, generation, company) values ('Red Velvet', date '2014-08-01', 3, 'SM Entertainment');
@@ -46,12 +66,6 @@ insert into MaleGroup(groupName) values ('EXO');
 insert into MaleGroup(groupName) values ('SEVENTEEN');
 insert into MaleGroup(groupName) values ('Stray Kids');
 insert into MaleGroup(groupName) values ('NCT');
-
-INSERT INTO DebutInfo (debutDate, generation) VALUES ('1996-09-07', 1);
-INSERT INTO DebutInfo (debutDate, generation) VALUES ('2004-02-06', 2);
-INSERT INTO DebutInfo (debutDate, generation) VALUES ('2015-10-20', 3);
-INSERT INTO DebutInfo (debutDate, generation) VALUES ('2013-06-12', 3);
-INSERT INTO DebutInfo (debutDate, generation) VALUES ('2020-11-17', 4);
 
 insert into OwnsChannel(region, channelID, groupName) values ('Canada', 1, 'TWICE');
 insert into OwnsChannel(region, channelID, groupName) values ('Canada', 2, 'BTS');
