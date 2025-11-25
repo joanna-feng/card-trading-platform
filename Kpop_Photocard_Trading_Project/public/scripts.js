@@ -79,64 +79,6 @@ async function resetDemotable() {
     }
 }
 
-// Inserts new records into the demotable.
-async function insertDemotable(event) {
-    event.preventDefault();
-
-    const idValue = document.getElementById('insertId').value;
-    const nameValue = document.getElementById('insertName').value;
-
-    const response = await fetch('/insert-demotable', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            id: idValue,
-            name: nameValue
-        })
-    });
-
-    const responseData = await response.json();
-    const messageElement = document.getElementById('insertResultMsg');
-
-    if (responseData.success) {
-        messageElement.textContent = "Data inserted successfully!";
-        fetchTableData();
-    } else {
-        messageElement.textContent = "Error inserting data!";
-    }
-}
-
-// Updates names in the demotable.
-async function updateNameDemotable(event) {
-    event.preventDefault();
-
-    const oldNameValue = document.getElementById('updateOldName').value;
-    const newNameValue = document.getElementById('updateNewName').value;
-
-    const response = await fetch('/update-name-demotable', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            oldName: oldNameValue,
-            newName: newNameValue
-        })
-    });
-
-    const responseData = await response.json();
-    const messageElement = document.getElementById('updateNameResultMsg');
-
-    if (responseData.success) {
-        messageElement.textContent = "Name updated successfully!";
-        fetchTableData();
-    } else {
-        messageElement.textContent = "Error updating name!";
-    }
-}
-
 
 async function fetchAndDisplayPhotocards() {
     const tableBody = document.getElementById('photocardTable').querySelector('tbody');
@@ -189,6 +131,69 @@ async function deletePhotocardById(cardID) {
     }
 }
 
+async function fetchAndDisplayGroups() {
+    const tableBody = document.getElementById('groupsTable').querySelector('tbody');
+    const messageElement = document.getElementById('groupsResultMsg');
+    
+    // Get selected group types from checkboxes
+    const selectedTypes = [];
+    
+    if (document.getElementById('femaleCheckbox').checked) {
+        selectedTypes.push('Female');
+    }
+    if (document.getElementById('maleCheckbox').checked) {
+        selectedTypes.push('Male');
+    }
+    if (document.getElementById('mixedCheckbox').checked) {
+        selectedTypes.push('Mixed');
+    }
+    
+    // If nothing selected, show message
+    if (selectedTypes.length === 0) {
+        messageElement.textContent = "Please select at least one group type.";
+        tableBody.innerHTML = '';
+        return;
+    }
+    
+    const queryString = selectedTypes.join(',');
+    
+    const response = await fetch(`/groups/by-type?groupTypes=${queryString}`, {
+        method: 'GET'
+    });
+    
+    const responseData = await response.json();
+    const groups = responseData.data;
+
+    tableBody.innerHTML = '';
+    
+    if (groups.length === 0) {
+        messageElement.textContent = "No groups found for selected types.";
+        return;
+    }
+    
+    groups.forEach(group => {
+        const row = tableBody.insertRow();
+        row.insertCell(0).textContent = group.GROUPNAME;
+        
+        const debutDate = new Date(group.DEBUTDATE);
+        const formattedDate = debutDate.toISOString().split('T')[0];
+        row.insertCell(1).textContent = formattedDate;
+        
+        row.insertCell(2).textContent = group.GENERATION;
+        row.insertCell(3).textContent = group.COMPANY;
+        row.insertCell(4).textContent = group.GROUPTYPE;
+    });
+    
+    messageElement.textContent = `Found ${groups.length} groups.`;
+}
+
+// Show all groups
+function showAllGroups() {
+    document.getElementById('femaleCheckbox').checked = true;
+    document.getElementById('maleCheckbox').checked = true;
+    document.getElementById('mixedCheckbox').checked = true;
+    fetchAndDisplayGroups();
+}
 
 
 // ---------------------------------------------------------------
@@ -199,9 +204,9 @@ window.onload = function() {
     fetchTableData();
     fetchAndDisplayPhotocards();
     document.getElementById("resetDemotable").addEventListener("click", resetDemotable);
-    document.getElementById("insertDemotable").addEventListener("submit", insertDemotable);
-    document.getElementById("updataNameDemotable").addEventListener("submit", updateNameDemotable);
     document.getElementById("refreshPhotocards").addEventListener("click", fetchAndDisplayPhotocards);
+    document.getElementById("filterGroupsBtn").addEventListener("click", fetchAndDisplayGroups);
+    document.getElementById("showAllGroupsBtn").addEventListener("click", showAllGroups);
     document.getElementById("fetchActiveTraders").addEventListener("click", fetchActiveTraders);
 };
 

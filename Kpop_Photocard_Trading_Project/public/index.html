@@ -48,29 +48,6 @@
     <div id="resetResultMsg"></div>
 
     <br><hr><br> <!-- ========================================================================= -->
-
-    <h2> Insert Values into DemoTable </h2>
-    <form id="insertDemotable">
-        ID: <input type="number" id="insertId" placeholder="Enter ID" required> <br><br>
-        Name: <input type="text" id="insertName" placeholder="Enter Name" maxlength="20"> <br><br>
-
-        <button type="submit"> insert </button> <br>
-    </form>
-    <div id="insertResultMsg"></div>
-
-    <br><hr><br> <!-- ========================================================================= -->
-
-    <h2>Update Name in DemoTable</h2>
-    <p>The values are case sensitive and if you enter in the wrong case, the update statement will not do anything.</p>
-    <form id="updataNameDemotable">
-        Old Name: <input type="text" id="updateOldName" placeholder="Enter Old Name" required> <br><br>
-        New Name: <input type="text" id="updateNewName" placeholder="Enter New Name" maxlength="20"> <br><br>
-
-        <button type="submit"> update </button> <br>
-    </form>
-    <!-- A placeholder to display messages related to the update operation. -->
-    <div id="updateNameResultMsg"></div>
-
     <h2>Manage Photocards</h2> <!-- ========================================================================= -->
     <button id="refreshPhotocards">Refresh Photocards</button>
     
@@ -89,6 +66,34 @@
     </table>
     <div id="deleteResultMsg"></div>
     <!-- ========================================================================= -->
+    <br><hr><br> <!-- ========================================================================= -->
+
+    <h2>Browse K-pop Groups by Type</h2>
+
+    <!-- Checkboxes for selecting group types -->
+    <div>
+        <label><input type="checkbox" id="femaleCheckbox" value="Female" checked> Female Groups</label>
+        <label><input type="checkbox" id="maleCheckbox" value="Male" checked> Male Groups</label>
+        <label><input type="checkbox" id="mixedCheckbox" value="Mixed" checked> Mixed Groups</label>
+    </div>
+
+    <button id="filterGroupsBtn">Filter Groups</button>
+    <button id="showAllGroupsBtn">Show All</button>
+
+    <table id="groupsTable" border="1">
+        <thead>
+            <tr>
+                <th>Group Name</th>
+                <th>Debut Date</th>
+                <th>Generation</th>
+                <th>Company</th>
+                <th>Type</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <div id="groupsResultMsg"></div>
 
     <br><hr><br><!-- ===================================================================================== -->
 
