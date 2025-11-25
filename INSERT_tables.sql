@@ -156,11 +156,19 @@ insert into OfferToTradeOn(postID, cardID) values (3002, 1003);
 insert into OfferToTradeOn(postID, cardID) values (3003, 1002);
 insert into OfferToTradeOn(postID, cardID) values (3004, 1004);
 insert into OfferToTradeOn(postID, cardID) values (3005, 1005);
+INSERT INTO OfferToTradeOn(postID, cardID) VALUES (3006, 1002);
+INSERT INTO OfferToTradeOn(postID, cardID) VALUES (3007, 1004);
+INSERT INTO OfferToTradeOn(postID, cardID) VALUES (3008, 1005);
+INSERT INTO OfferToTradeOn(postID, cardID) VALUES (3009, 1001);
 
 insert into AskFor(postID, cardID) values (3001, 1002);
 insert into AskFor(postID, cardID) values (3002, 1001);
 insert into AskFor(postID, cardID) values (3003, 1005);
 insert into AskFor(postID, cardID) values (3004, 1003);
 insert into AskFor(postID, cardID) values (3005, 1004);
+INSERT INTO AskFor(postID, cardID) VALUES (3006, 1003);
+INSERT INTO AskFor(postID, cardID) VALUES (3007, 1001);
+INSERT INTO AskFor(postID, cardID) VALUES (3008, 1002);
+INSERT INTO AskFor(postID, cardID) VALUES (3009, 1005);
 
 commit;
