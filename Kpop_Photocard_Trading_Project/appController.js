@@ -39,9 +39,14 @@ router.post("/insert-demotable", async (req, res) => {
     }
 });
 
-router.post("/delete-user", async (req, res) => {
-    const { userID } = req.body;
-    const deleteResult = await appService.deleteUser(userID);
+router.get('/photocards', async (req, res) => {
+    const photocards = await appService.fetchPhotocards();
+    res.json({ data: photocards });
+});
+
+router.post("/delete-photocard", async (req, res) => {
+    const { cardID } = req.body;
+    const deleteResult = await appService.deletePhotocard(cardID);
     if (deleteResult) {
         res.json({ success: true });
     } else {

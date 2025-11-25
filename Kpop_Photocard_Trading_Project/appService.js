@@ -119,25 +119,38 @@ async function insertDemotable(id, name) {
     });
 }
 
-async function deleteUser(userID){
+async function fetchPhotocards() {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            'SELECT cardID, album, releaseDate FROM Photocard ORDER BY cardID',
+            [],
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        return result.rows;
+    }).catch(() => {
+        return [];
+    });
+}
+
+async function deletePhotocard(cardID){
     return await withOracleDB(async (connection) => {
         const deleteResult = await connection.execute(
-            'DELETE FROM AppUser WHERE userID = :userID',
-            [userID],
+            'DELETE FROM Photocard WHERE cardID = :cardID',
+            [cardID],
             {autoCommit:true}
         );
 
         const deleted = deleteResult.rowsAffected && deleteResult.rowsAffected > 0;
         
         if (deleted) {
-            console.log(`DELETE User: Successfully deleted user with ID ${userID}`);
+            console.log(`DELETE PC: Successfully deleted photocard with ID ${cardID}`);
         } else {
-            console.log(`DELETE User: No user found with ID ${userID}`);
+            console.log(`DELETE PC: No card found with ID ${cardID}`);
         }
         
         return deleted;
     }).catch((error) => {
-        console.error("DELETE User: Failed", error);
+        console.error("DELETE PC: Failed", error);
         return false;
     });
 }
@@ -233,7 +246,8 @@ module.exports = {
     insertDemotable, 
     updateNameDemotable, 
     countDemotable,
-    deleteUser,
+    fetchPhotocards,
+    deletePhotocard,
     fetchGroupsByType,
     fetchActiveTraders
 };

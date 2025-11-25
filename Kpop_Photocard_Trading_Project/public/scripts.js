@@ -137,23 +137,58 @@ async function updateNameDemotable(event) {
     }
 }
 
-// Counts rows in the demotable.
-// Modify the function accordingly if using different aggregate functions or procedures.
-async function countDemotable() {
-    const response = await fetch("/count-demotable", {
+
+async function fetchAndDisplayPhotocards() {
+    const tableBody = document.getElementById('photocardTable').querySelector('tbody');
+    
+    const response = await fetch('/photocards', {
         method: 'GET'
     });
-
+    
     const responseData = await response.json();
-    const messageElement = document.getElementById('countResultMsg');
+    const photocards = responseData.data;
 
+    tableBody.innerHTML = '';
+    
+    photocards.forEach(card => {
+        const row = tableBody.insertRow();
+        row.insertCell(0).textContent = card.CARDID;
+        row.insertCell(1).textContent = card.ALBUM;
+        
+        const releaseDate = new Date(card.RELEASEDATE);
+        const formattedDate = releaseDate.toISOString().split('T')[0];
+        row.insertCell(2).textContent = formattedDate;
+
+        const deleteCell = row.insertCell(3);
+        const deleteBtn = document.createElement('button');
+        deleteBtn.textContent = 'Delete';
+        deleteBtn.onclick = () => deletePhotocardById(card.CARDID);
+        deleteCell.appendChild(deleteBtn);
+    });
+}
+
+async function deletePhotocardById(cardID) {
+    if (!confirm(`Are you sure you want to delete photocard ${cardID}?`)) {
+        return;
+    }
+    
+    const response = await fetch('/delete-photocard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cardID: cardID })
+    });
+    
+    const responseData = await response.json();
+    const messageElement = document.getElementById('deleteResultMsg');
+    
     if (responseData.success) {
-        const tupleCount = responseData.count;
-        messageElement.textContent = `The number of tuples in demotable: ${tupleCount}`;
+        messageElement.textContent = "Photocard deleted successfully!";
+        fetchAndDisplayPhotocards();
     } else {
-        alert("Error in count demotable!");
+        messageElement.textContent = "Error deleting photocard!";
     }
 }
+
 
 
 // ---------------------------------------------------------------
@@ -162,10 +197,11 @@ async function countDemotable() {
 window.onload = function() {
     checkDbConnection();
     fetchTableData();
+    fetchAndDisplayPhotocards();
     document.getElementById("resetDemotable").addEventListener("click", resetDemotable);
     document.getElementById("insertDemotable").addEventListener("submit", insertDemotable);
     document.getElementById("updataNameDemotable").addEventListener("submit", updateNameDemotable);
-    document.getElementById("countDemotable").addEventListener("click", countDemotable);
+    document.getElementById("refreshPhotocards").addEventListener("click", fetchAndDisplayPhotocards);
     document.getElementById("fetchActiveTraders").addEventListener("click", fetchActiveTraders);
 };
 
