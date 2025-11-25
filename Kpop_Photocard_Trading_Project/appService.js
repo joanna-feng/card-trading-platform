@@ -182,6 +182,26 @@ async function fetchGroupsByType(groupTypes = ['Female', 'Male', 'Mixed']) {
     });
 }
 
+async function fetchActiveTraders(minTrades = 3) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `SELECT u.userID, u.username, COUNT(*) AS trade_count
+            FROM AppUser u
+            JOIN ParticipateInTrade t 
+                ON u.userID = t.userID1 OR u.userID = t.userID2
+            WHERE t.status = 'pending'
+            GROUP BY u.userID, u.username
+            HAVING COUNT(*) >= :minTrades
+            ORDER BY COUNT(*) DESC`,
+            [minTrades],
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        return result.rows;
+    }).catch(() => {
+        return [];
+    });
+}
+
 
 async function updateNameDemotable(oldName, newName) {
     return await withOracleDB(async (connection) => {
@@ -214,5 +234,6 @@ module.exports = {
     updateNameDemotable, 
     countDemotable,
     deleteUser,
-    fetchGroupsByType
+    fetchGroupsByType,
+    fetchActiveTraders
 };

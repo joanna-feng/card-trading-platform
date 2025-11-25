@@ -63,7 +63,11 @@ router.get("/groups/by-type", async (req, res) => {
     res.json({ data: groups });
 });
 
-
+router.get("/users/active-traders", async (req, res) => {
+    const minTrades = parseInt(req.query.minTrades) || 3;
+    const traders = await appService.fetchActiveTraders(minTrades);
+    res.json({ data: traders });
+});
 
 router.post("/update-name-demotable", async (req, res) => {
     const { oldName, newName } = req.body;
