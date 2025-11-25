@@ -15,55 +15,6 @@ router.get('/check-db-connection', async (req, res) => {
     }
 });
 
-router.get('/demotable', async (req, res) => {
-    const tableContent = await appService.fetchDemotableFromDb();
-    res.json({data: tableContent});
-});
-
-router.post("/initiate-demotable", async (req, res) => {
-    const initiateResult = await appService.initiateDemotable();
-    if (initiateResult) {
-        res.json({ success: true });
-    } else {
-        res.status(500).json({ success: false });
-    }
-});
-
-router.post("/insert-demotable", async (req, res) => {
-    const { id, name } = req.body;
-    const insertResult = await appService.insertDemotable(id, name);
-    if (insertResult) {
-        res.json({ success: true });
-    } else {
-        res.status(500).json({ success: false });
-    }
-});
-
-router.post("/update-name-demotable", async (req, res) => {
-    const { oldName, newName } = req.body;
-    const updateResult = await appService.updateNameDemotable(oldName, newName);
-    if (updateResult) {
-        res.json({ success: true });
-    } else {
-        res.status(500).json({ success: false });
-    }
-});
-
-router.get('/count-demotable', async (req, res) => {
-    const tableCount = await appService.countDemotable();
-    if (tableCount >= 0) {
-        res.json({ 
-            success: true,  
-            count: tableCount
-        });
-    } else {
-        res.status(500).json({ 
-            success: false, 
-            count: tableCount
-        });
-    }
-});
-
 router.post('/update-user', async (req, res) => {
     const { userID, username, email, address } = req.body;
     const ok = await appService.updateAppUser(userID, username, email, address);
@@ -73,7 +24,42 @@ router.post('/update-user', async (req, res) => {
     } else {
         res.status(500).json({ success: false });
     }
+}); 
+
+// Search posts
+router.post('/search-posts', async (req, res) => {
+    try {
+        const result = await appService.searchPosts(req.body);
+        res.json({ success: true, rows: result.rows });
+    } catch (err) {
+        console.error('Error in /search-posts:', err);
+        res.status(500).json({
+            success: false,
+            error: 'Search failed. Please try again later.'
+        });
+    }
 });
 
+// Query 9: Nested Aggregation + GROUP BY
+router.get('/analytics/region-posts', async (req, res) => {
+    try {
+        const result = await appService.nestedAggregationPosts();
+        res.json({ success: true, rows: result.rows });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ success: false, error: 'Failed to fetch region activity.' });
+    }
+});
+
+// Query 10: Division (users who own all TWICE cards)
+router.get('/analytics/twice-collectors', async (req, res) => {
+    try {
+        const result = await appService.usersWithAllTwiceCards();
+        res.json({ success: true, rows: result.rows });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ success: false, error: 'Failed to fetch TWICE collectors.' });
+    }
+});
 
 module.exports = router;

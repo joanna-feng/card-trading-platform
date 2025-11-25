@@ -36,124 +36,6 @@ async function checkDbConnection() {
     });
 }
 
-// Fetches data from the demotable and displays it.
-async function fetchAndDisplayUsers() {
-    const tableElement = document.getElementById('demotable');
-    const tableBody = tableElement.querySelector('tbody');
-
-    const response = await fetch('/demotable', {
-        method: 'GET'
-    });
-
-    const responseData = await response.json();
-    const demotableContent = responseData.data;
-
-    // Always clear old, already fetched data before new fetching process.
-    if (tableBody) {
-        tableBody.innerHTML = '';
-    }
-
-    demotableContent.forEach(user => {
-        const row = tableBody.insertRow();
-        user.forEach((field, index) => {
-            const cell = row.insertCell(index);
-            cell.textContent = field;
-        });
-    });
-}
-
-// This function resets or initializes the demotable.
-async function resetDemotable() {
-    const response = await fetch("/initiate-demotable", {
-        method: 'POST'
-    });
-    const responseData = await response.json();
-
-    if (responseData.success) {
-        const messageElement = document.getElementById('resetResultMsg');
-        messageElement.textContent = "demotable initiated successfully!";
-        fetchTableData();
-    } else {
-        alert("Error initiating table!");
-    }
-}
-
-// Inserts new records into the demotable.
-async function insertDemotable(event) {
-    event.preventDefault();
-
-    const idValue = document.getElementById('insertId').value;
-    const nameValue = document.getElementById('insertName').value;
-
-    const response = await fetch('/insert-demotable', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            id: idValue,
-            name: nameValue
-        })
-    });
-
-    const responseData = await response.json();
-    const messageElement = document.getElementById('insertResultMsg');
-
-    if (responseData.success) {
-        messageElement.textContent = "Data inserted successfully!";
-        fetchTableData();
-    } else {
-        messageElement.textContent = "Error inserting data!";
-    }
-}
-
-// Updates names in the demotable.
-async function updateNameDemotable(event) {
-    event.preventDefault();
-
-    const oldNameValue = document.getElementById('updateOldName').value;
-    const newNameValue = document.getElementById('updateNewName').value;
-
-    const response = await fetch('/update-name-demotable', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            oldName: oldNameValue,
-            newName: newNameValue
-        })
-    });
-
-    const responseData = await response.json();
-    const messageElement = document.getElementById('updateNameResultMsg');
-
-    if (responseData.success) {
-        messageElement.textContent = "Name updated successfully!";
-        fetchTableData();
-    } else {
-        messageElement.textContent = "Error updating name!";
-    }
-}
-
-// Counts rows in the demotable.
-// Modify the function accordingly if using different aggregate functions or procedures.
-async function countDemotable() {
-    const response = await fetch("/count-demotable", {
-        method: 'GET'
-    });
-
-    const responseData = await response.json();
-    const messageElement = document.getElementById('countResultMsg');
-
-    if (responseData.success) {
-        const tupleCount = responseData.count;
-        messageElement.textContent = `The number of tuples in demotable: ${tupleCount}`;
-    } else {
-        alert("Error in count demotable!");
-    }
-}
-
 //update AppUser table
 async function updateAppUser(event) {
     event.preventDefault();
@@ -186,21 +68,117 @@ async function updateAppUser(event) {
     }
 }
 
+// Search Posts with AskForCardID + OfferCardID (no more groupName/memberName)
+async function searchPosts(event) {
+    event.preventDefault();
+
+    const region   = document.getElementById('filterRegion').value || null;
+    const status   = document.getElementById('filterStatus').value || null;
+    const userID   = document.getElementById('filterUserID').value || null;
+    const fromDate = document.getElementById('filterFromDate').value || null;
+    const toDate   = document.getElementById('filterToDate').value || null;
+
+    const response = await fetch('/search-posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ region, status, userID, fromDate, toDate })
+    });
+
+    const data = await response.json();
+    const tableBody = document.querySelector('#postsTable tbody');
+    tableBody.innerHTML = '';
+
+    data.rows.forEach(row => {
+        const tr = document.createElement('tr');
+
+        // row: [postID, status, dateTime, userID, region, askCardID, offerCardID]
+        const [
+            postID, statusTxt, dateTime, uid,
+            regionTxt, offerCardID, askCardID
+        ] = row;
+
+        const dateOnly = dateTime ? dateTime.split("T")[0] : "";
+
+        const columns = [
+            postID,
+            statusTxt,
+            dateOnly,
+            uid,
+            regionTxt,
+            offerCardID ?? "",
+            askCardID ?? ""
+        ];
+
+        columns.forEach(col => {
+            const td = document.createElement('td');
+            td.textContent = col;
+            tr.appendChild(td);
+        });
+
+        tableBody.appendChild(tr);
+    });
+}
+
+// Q9
+async function loadRegionActivity() {
+    const tableBody = document.querySelector('#regionActivityTable tbody');
+    tableBody.innerHTML = '';
+
+    const response = await fetch('/analytics/region-posts', { method: 'GET' });
+    const data = await response.json();
+
+    data.rows.forEach(row => {
+        const [region, avgPosts] = row;   
+
+        const tr = document.createElement('tr');
+
+        const tdRegion = document.createElement('td');
+        tdRegion.textContent = region;
+        tr.appendChild(tdRegion);
+
+        const tdAvg = document.createElement('td');
+        tdAvg.textContent = avgPosts != null ? Number(avgPosts).toFixed(2) : '';
+        tr.appendChild(tdAvg);
+
+        tableBody.appendChild(tr);
+    });
+}
+
+// Q10
+async function loadTwiceCollectors() {
+    const tableBody = document.querySelector('#twiceCollectorsTable tbody');
+    tableBody.innerHTML = '';
+
+    const response = await fetch('/analytics/twice-collectors', { method: 'GET' });
+    const data = await response.json();
+
+    data.rows.forEach(row => {
+        const [userID, username] = row;   
+
+        const tr = document.createElement('tr');
+
+        const tdId = document.createElement('td');
+        tdId.textContent = userID;
+        tr.appendChild(tdId);
+
+        const tdName = document.createElement('td');
+        tdName.textContent = username;
+        tr.appendChild(tdName);
+
+        tableBody.appendChild(tr);
+    });
+}
+
 // ---------------------------------------------------------------
 // Initializes the webpage functionalities.
 // Add or remove event listeners based on the desired functionalities.
 window.onload = function() {
     checkDbConnection();
-    fetchTableData();
-    document.getElementById("resetDemotable").addEventListener("click", resetDemotable);
-    document.getElementById("insertDemotable").addEventListener("submit", insertDemotable);
-    document.getElementById("updataNameDemotable").addEventListener("submit", updateNameDemotable);
-    document.getElementById("countDemotable").addEventListener("click", countDemotable);
     document.getElementById("updateAppUserForm").addEventListener("submit", updateAppUser);
+    document.getElementById("searchPostsForm").addEventListener("submit", searchPosts); 
+    document.getElementById("btnRegionActivity")
+            .addEventListener("click", loadRegionActivity);
+    document.getElementById("btnTwiceCollectors")
+            .addEventListener("click", loadTwiceCollectors);
 };
 
-// General function to refresh the displayed table data. 
-// You can invoke this after any table-modifying operation to keep consistency.
-function fetchTableData() {
-    fetchAndDisplayUsers();
-}

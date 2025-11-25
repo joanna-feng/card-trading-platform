@@ -76,63 +76,6 @@ async function testOracleConnection() {
     });
 }
 
-async function fetchDemotableFromDb() {
-    return await withOracleDB(async (connection) => {
-        const result = await connection.execute('SELECT * FROM DEMOTABLE');
-        return result.rows;
-    }).catch(() => {
-        return [];
-    });
-}
-
-async function initiateDemotable() {
-    return await withOracleDB(async (connection) => {
-        try {
-            await connection.execute(`DROP TABLE DEMOTABLE`);
-        } catch(err) {
-            console.log('Table might not exist, proceeding to create...');
-        }
-
-        const result = await connection.execute(`
-            CREATE TABLE DEMOTABLE (
-                id NUMBER PRIMARY KEY,
-                name VARCHAR2(20)
-            )
-        `);
-        return true;
-    }).catch(() => {
-        return false;
-    });
-}
-
-async function insertDemotable(id, name) {
-    return await withOracleDB(async (connection) => {
-        const result = await connection.execute(
-            `INSERT INTO DEMOTABLE (id, name) VALUES (:id, :name)`,
-            [id, name],
-            { autoCommit: true }
-        );
-
-        return result.rowsAffected && result.rowsAffected > 0;
-    }).catch(() => {
-        return false;
-    });
-}
-
-async function updateNameDemotable(oldName, newName) {
-    return await withOracleDB(async (connection) => {
-        const result = await connection.execute(
-            `UPDATE DEMOTABLE SET name=:newName where name=:oldName`,
-            [newName, oldName],
-            { autoCommit: true }
-        );
-
-        return result.rowsAffected && result.rowsAffected > 0;
-    }).catch(() => {
-        return false;
-    });
-}
-
 async function updateAppUser(userID, username, email, address) {
     return await withOracleDB(async (connection) => {
         const result = await connection.execute(
@@ -148,24 +91,113 @@ async function updateAppUser(userID, username, email, address) {
         );
 
         return result.rowsAffected > 0;
-    }).catch(() => false);
+    }).catch(() => false); 
 }
 
-async function countDemotable() {
+// Query 4: flexible search on posts + show offer / ask cards
+async function searchPosts(filters) {
     return await withOracleDB(async (connection) => {
-        const result = await connection.execute('SELECT Count(*) FROM DEMOTABLE');
-        return result.rows[0][0];
-    }).catch(() => {
-        return -1;
+        const sql = `
+            SELECT
+                p.postID,
+                p.status,
+                TRUNC(p.dateTime) AS postDate, 
+                p.userID,
+                p.region,
+                ot.cardID AS offerCardID,
+                af.cardID AS askForCardID
+            FROM CreatesPostAndListsIn p
+                 JOIN OfferToTradeOn ot ON p.postID = ot.postID
+                 JOIN AskFor        af ON p.postID = af.postID
+            WHERE (:region IS NULL OR UPPER(p.region) = UPPER(:region))
+              AND (:status IS NULL OR UPPER(p.status) = UPPER(:status))
+              AND (:userID IS NULL OR p.userID = :userID)
+              AND (:fromDate IS NULL
+                   OR TRUNC(p.dateTime) >= TO_DATE(:fromDate, 'YYYY-MM-DD'))
+              AND (:toDate   IS NULL
+                   OR TRUNC(p.dateTime) <= TO_DATE(:toDate,   'YYYY-MM-DD'))
+            ORDER BY postDate DESC, p.postID
+        `;
+
+        const binds = {
+            region:  filters.region  || null,
+            status:  filters.status  || null,
+            userID:  filters.userID  || null,
+            fromDate: filters.fromDate || null,
+            toDate:   filters.toDate   || null,
+        };
+
+        const options = { outFormat: oracledb.OUT_FORMAT_ARRAY };
+        const result = await connection.execute(sql, binds, options);
+        return result;
     });
+}
+
+// Query 9: Nested Aggregation + GROUP BY
+async function nestedAggregationPosts() {
+    return await withOracleDB(async (connection) => {
+        const sql = `
+            SELECT t.region,
+                   AVG(t.posts_per_user) AS avg_posts_per_user
+            FROM  (
+                      SELECT p.region,
+                             p.userID,
+                             COUNT(*) AS posts_per_user
+                      FROM   CreatesPostAndListsIn p
+                      GROUP BY p.region, p.userID
+                  ) t
+            GROUP BY t.region
+            HAVING AVG(t.posts_per_user) >
+                   (
+                       SELECT AVG(inner_t.posts_per_user)
+                       FROM   (
+                                  SELECT p2.userID,
+                                         COUNT(*) AS posts_per_user
+                                  FROM   CreatesPostAndListsIn p2
+                                  GROUP BY p2.userID
+                              ) inner_t
+                   )
+            ORDER BY avg_posts_per_user DESC
+        `;
+
+        const options = { outFormat: oracledb.OUT_FORMAT_ARRAY };
+        const result  = await connection.execute(sql, {}, options);
+        return result;
+    }).catch(() => ({ rows: [] }));
+}
+
+// Query 10: Division via MINUS
+async function usersWithAllTwiceCards() {
+    return await withOracleDB(async (connection) => {
+        const sql = `
+            SELECT u.userID, u.username
+            FROM   AppUser u
+            MINUS
+            SELECT DISTINCT u2.userID, u2.username
+            FROM   AppUser u2
+                   CROSS JOIN (
+                        SELECT DISTINCT pc.cardID
+                        FROM   Photocard       pc
+                               JOIN Features        f  ON f.cardID   = pc.cardID
+                               JOIN MemberBelongsTo mb ON mb.memberID = f.memberID
+                        WHERE  mb.groupName = 'TWICE'
+                   ) requiredCards
+                   LEFT JOIN HasCollection hc
+                          ON hc.userID = u2.userID
+                         AND hc.cardID = requiredCards.cardID
+            WHERE  hc.cardID IS NULL
+        `;
+
+        const options = { outFormat: oracledb.OUT_FORMAT_ARRAY };
+        const result  = await connection.execute(sql, {}, options);
+        return result;
+    }).catch(() => ({ rows: [] }));
 }
 
 module.exports = {
     testOracleConnection,
-    fetchDemotableFromDb,
-    initiateDemotable, 
-    insertDemotable, 
-    updateNameDemotable, 
-    countDemotable,
-    updateAppUser
+    updateAppUser,
+    searchPosts,
+    nestedAggregationPosts,     
+    usersWithAllTwiceCards   
 };
