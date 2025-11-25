@@ -7,14 +7,25 @@ WHERE userID = :userID;
 
 --Query 4 — SELECTION: Multi-attribute filtering on CreatesPostAndListsIn using arbitrary AND/OR conditions
 
-SELECT p.postID, p.status, p.dateTime, p.userID, p.region
-FROM   CreatesPostAndListsIn p
-WHERE  (:region   IS NULL OR p.region   = :region)
-  AND  (:status   IS NULL OR p.status   = :status)
-  AND  (:userID   IS NULL OR p.userID   = :userID)
-  AND  (:fromDate IS NULL OR p.dateTime >= :fromDate)
-  AND  (:toDate   IS NULL OR p.dateTime <= :toDate)
-ORDER BY p.dateTime DESC, p.postID;
+SELECT
+                p.postID,
+                p.status,
+                TRUNC(p.dateTime) AS postDate, 
+                p.userID,
+                p.region,
+                ot.cardID AS offerCardID,
+                af.cardID AS askForCardID
+            FROM CreatesPostAndListsIn p
+                 JOIN OfferToTradeOn ot ON p.postID = ot.postID
+                 JOIN AskFor        af ON p.postID = af.postID
+            WHERE (:region IS NULL OR UPPER(p.region) = UPPER(:region))
+              AND (:status IS NULL OR UPPER(p.status) = UPPER(:status))
+              AND (:userID IS NULL OR p.userID = :userID)
+              AND (:fromDate IS NULL
+                   OR TRUNC(p.dateTime) >= TO_DATE(:fromDate, 'YYYY-MM-DD'))
+              AND (:toDate   IS NULL
+                   OR TRUNC(p.dateTime) <= TO_DATE(:toDate,   'YYYY-MM-DD'))
+            ORDER BY postDate DESC, p.postID;
 
 --Query 9 — Nested Aggregation with GROUP BY. 
 --finds which regions are “more active than average”, based on how many posts each user make.
