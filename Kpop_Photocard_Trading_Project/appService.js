@@ -119,6 +119,29 @@ async function insertDemotable(id, name) {
     });
 }
 
+async function deleteUser(userID){
+    return await withOracleDB(async (connection) => {
+        const deleteResult = await connection.execute(
+            'DELETE FROM AppUser WHERE userID = :userID',
+            [userID],
+            {autoCommit:true}
+        );
+        
+        const deleted = deleteResult.rowsAffected && deleteResult.rowsAffected > 0;
+        
+        if (deleted) {
+            console.log(`DELETE User: Successfully deleted user with ID ${userID}`);
+        } else {
+            console.log(`DELETE User: No user found with ID ${userID}`);
+        }
+        
+        return deleted;
+    }).catch((error) => {
+        console.error("DELETE User: Failed", error);
+        return false;
+    });
+}
+
 async function updateNameDemotable(oldName, newName) {
     return await withOracleDB(async (connection) => {
         const result = await connection.execute(
@@ -148,5 +171,6 @@ module.exports = {
     initiateDemotable, 
     insertDemotable, 
     updateNameDemotable, 
-    countDemotable
+    countDemotable,
+    deleteUser
 };
