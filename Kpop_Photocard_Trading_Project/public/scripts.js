@@ -12,6 +12,7 @@
  * 
  */
 
+import { fetchActiveTraders } from './HAVING_traders.js';
 
 // This function checks the database connection and updates its status on the frontend.
 async function checkDbConnection() {
@@ -165,6 +166,7 @@ window.onload = function() {
     document.getElementById("insertDemotable").addEventListener("submit", insertDemotable);
     document.getElementById("updataNameDemotable").addEventListener("submit", updateNameDemotable);
     document.getElementById("countDemotable").addEventListener("click", countDemotable);
+    document.getElementById("fetchActiveTraders").addEventListener("click", fetchActiveTraders);
 };
 
 // General function to refresh the displayed table data. 

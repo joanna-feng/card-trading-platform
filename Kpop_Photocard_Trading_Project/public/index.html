@@ -79,7 +79,29 @@
     <div id="countResultMsg"></div> <br>
 
     <!-- ===================================================================================== -->
+
+    <br><hr><br><!-- ===================================================================================== -->
+
+    <h2>Find Active Traders</h2>
+    <label>Minimum Trades: </label>
+    <input type="number" id="minTrades" value="3" min="1">
+    <button id="fetchActiveTraders">Find Traders</button>
+
+    <table id="activeTraderTable" border="1">
+        <thead>
+            <tr>
+                <th>User ID</th>
+                <th>Username</th>
+                <th>Trade Count</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+    <div id="activeTraderMsg"></div>
+    
+    <!-- ===================================================================================== -->
+
     <!-- External JavaScript file that contains the functionality/logic for the operations above. -->
-    <script src="scripts.js"></script>
+    <script src="scripts.js" type="module"></script>
 </body>
 </html>
