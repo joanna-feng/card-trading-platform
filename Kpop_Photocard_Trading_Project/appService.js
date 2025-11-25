@@ -126,7 +126,7 @@ async function deleteUser(userID){
             [userID],
             {autoCommit:true}
         );
-        
+
         const deleted = deleteResult.rowsAffected && deleteResult.rowsAffected > 0;
         
         if (deleted) {
@@ -141,6 +141,47 @@ async function deleteUser(userID){
         return false;
     });
 }
+
+async function fetchGroupsByType(groupTypes = ['Female', 'Male', 'Mixed']) {
+    return await withOracleDB(async (connection) => {
+        const typeMap = {
+            'Female': 'f',
+            'Male': 'm',
+            'Mixed': 'mx'
+        };
+        
+        const selectedTypes = groupTypes.filter(type => typeMap[type]);
+        const typesToQuery = selectedTypes.length > 0 ? selectedTypes : Object.keys(typeMap);
+        
+        const conditions = typesToQuery.map(type => `${typeMap[type]}.groupName IS NOT NULL`);
+        
+        const sql = `
+            SELECT 
+                k.groupName,
+                k.debutDate,
+                k.generation,
+                k.company,
+                CASE
+                    WHEN f.groupName IS NOT NULL THEN 'Female'
+                    WHEN m.groupName IS NOT NULL THEN 'Male'
+                    WHEN mx.groupName IS NOT NULL THEN 'Mixed'
+                    ELSE 'Unknown'
+                END as groupType
+            FROM KpopGroup k
+            LEFT JOIN FemaleGroup f ON k.groupName = f.groupName
+            LEFT JOIN MaleGroup m ON k.groupName = m.groupName
+            LEFT JOIN MixGroup mx ON k.groupName = mx.groupName
+            WHERE ${conditions.join(' OR ')}
+            ORDER BY k.debutDate
+        `;
+        
+        const result = await connection.execute(sql, [], { outFormat: oracledb.OUT_FORMAT_OBJECT });
+        return result.rows;
+    }).catch(() => {
+        return [];
+    });
+}
+
 
 async function updateNameDemotable(oldName, newName) {
     return await withOracleDB(async (connection) => {
@@ -172,5 +213,6 @@ module.exports = {
     insertDemotable, 
     updateNameDemotable, 
     countDemotable,
-    deleteUser
+    deleteUser,
+    fetchGroupsByType
 };

@@ -49,6 +49,21 @@ router.post("/delete-user", async (req, res) => {
     }
 });
 
+router.get("/groups/by-type", async (req, res) => {
+
+    const groupTypesParam = req.query.groupTypes;
+    
+    let groupTypes;
+    
+    if (groupTypesParam) {
+        groupTypes = groupTypesParam.split(',').map(type => type.trim());
+    }
+    
+    const groups = await appService.fetchGroupsByType(groupTypes);
+    res.json({ data: groups });
+});
+
+
 
 router.post("/update-name-demotable", async (req, res) => {
     const { oldName, newName } = req.body;
