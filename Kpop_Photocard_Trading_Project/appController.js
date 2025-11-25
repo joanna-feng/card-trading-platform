@@ -73,7 +73,7 @@ router.post("/insertWishlist", async (req, res) => {
     } else {
         return res.status(400).json({
             success: false,
-            message: "Insert failed: The userID does NOT exist in AppUser."
+            message: "Insert failed: The userID or the cardID does NOT exist in AppUser."
         });
     }
 });
@@ -87,6 +87,7 @@ router.get('/fetch-haswishlist', async (req, res) => {
         res.status(500).json({ data: [] });
     }
 });
+
 
 // Projection endpoint
 router.post('/project-appuser', async (req, res) => {
@@ -104,5 +105,28 @@ router.post('/project-appuser', async (req, res) => {
         res.status(500).json({ error: 'Error fetching projected data' });
     }
 });
+
+// ----------------------------------------------------------
+// Aggregation with GROUP BY: number of cards per user
+router.get('/user-card-count', async (req, res) => {
+    try {
+        const data = await appService.fetchUserCardCount(); 
+        res.json({ data });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ data: [] });
+    }
+});
+
+router.get('/fetch-hascollection', async (req, res) => {
+    try {
+        const data = await appService.fetchHasCollection();
+        res.json({ data });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ data: [] });
+    }
+});
+
 
 module.exports = router;

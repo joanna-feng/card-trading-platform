@@ -194,6 +194,38 @@ async function projectionAppUser(columns) {
 }
 
 
+//----------------------------------------------------------
+// 7. Aggregation with GROUP BY
+async function fetchUserCardCount() {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(`
+            SELECT u.userID,
+                   u.username,
+                   COUNT(c.cardID) AS numOwned
+            FROM AppUser u
+                 LEFT JOIN HasCollection c ON u.userID = c.userID
+            GROUP BY u.userID, u.username
+            ORDER BY numOwned DESC, u.userID
+        `);
+        return result.rows; // returns array of arrays for frontend
+    }).catch((err) => {
+        console.error('Error fetching user card count:', err);
+        return [];
+    });
+}
+
+async function fetchHasCollection() {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(`
+            SELECT *
+            FROM HasCollection
+        `);
+        return result.rows;
+    }).catch(() => {
+        return [];
+    });
+}
+
 
 module.exports = {
     testOracleConnection,
@@ -205,5 +237,7 @@ module.exports = {
     insertHasWishList,
     fetchHasWishList,
     resetAppUserTableAndWishList,
-    projectionAppUser // 5
+    fetchUserCardCount,
+    projectionAppUser, // 5
+    fetchHasCollection
 };

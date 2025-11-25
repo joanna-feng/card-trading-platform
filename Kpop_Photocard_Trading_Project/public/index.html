@@ -21,7 +21,7 @@
 <br><hr><br>
 
 <!-- ========================== AppUser Table ========================== -->
-<h2>Show AppUser Table</h2>
+<h2>Show AppUser Table (For Better Visualization)</h2>
 
 <table id="appUserTable">
     <thead>
@@ -41,7 +41,7 @@
 <br><hr><br>
 
 <!-- ========================== HasWishList Table ========================== -->
-<h2>Show HasWishList Table</h2>
+<h2>Show HasWishList Table (Query 1 Table)</h2>
 
 <table id="wishListTable">
     <thead>
@@ -59,7 +59,7 @@
 <br><hr><br>
 
 <!-- ========================== AppUser Insert Form ========================== -->
-<h2>Insert Values into AppUser</h2>
+<!-- <h2>Insert Values into AppUser</h2>
 
 <form id="insertAppUserForm">
     UserID: <input type="text" id="insertUserID" placeholder="Enter UserID" required> <br><br>
@@ -72,10 +72,10 @@
 
 <p id="insertAppUserMsg"></p>
 
-<br><hr><br>
+<br><hr><br> -->
 
 <!-- ========================== HasWishList Insert Form ========================== -->
-<h2>Insert into HasWishList</h2>
+<h2>Insert into HasWishList (Query 1)</h2>
 
 <form id="insertHasWishForm">
     UserID: <input type="text" id="insertWishUserID" required> <br><br>
@@ -89,7 +89,7 @@
 <br><hr><br>
 
 <!-- ========================== AppUser Projection ========================== -->
-<h2>Project Columns from AppUser</h2>
+<h2>Project Columns from AppUser (Query 5)</h2>
 
 <form id="appUserProjectionForm">
     <label><input type="checkbox" name="UserID"> UserID</label>
@@ -104,8 +104,18 @@
 <p id="projectMsg"></p>
 
 <div id="projectionTablesContainer"></div>
+
+<br><hr><br>
+<!-- ========================== Aggregation: User Card Count ========================== -->
+<h2>Aggregation: Number of Cards Owned per User (Query 7)</h2>
+
+<button id="btnUserCardCount">Show Cards Owned by Users</button>
+
+<div id="userCardCountContainer"></div>
+
 <!-- ========================== JS ========================== -->
 <script src="scripts.js"></script>
+<script src="groupby.js"></script>
 
 <script>
     // Attach listener for inserting wishlist
@@ -114,6 +124,7 @@
         insertHasWishForm.addEventListener("submit", insertHasWishList);
     }
 </script>
+
 
 </body>
 </html>
