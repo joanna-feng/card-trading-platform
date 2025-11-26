@@ -78,12 +78,33 @@ insert into AlbumInfo(album, company) values ('The Album', 'YG Entertainment');
 insert into AlbumInfo(album, company) values ('Perfect Velvet', 'SM Entertainment');
 insert into AlbumInfo(album, company) values ('You Never Walk Alone', 'HYBE');
 insert into AlbumInfo(album, company) values ('Love Shot', 'SM Entertainment');
+insert into AlbumInfo(album, company) values ('More & More', 'JYP Entertainment');
+insert into AlbumInfo(album, company) values ('Kill This Love', 'YG Entertainment');
+insert into AlbumInfo(album, company) values ('Feel Special', 'JYP Entertainment');
+insert into AlbumInfo(album, company) values ('Map of the Soul: 7', 'HYBE');
+insert into AlbumInfo(album, company) values ('WINGS', 'HYBE');
+insert into AlbumInfo(album, company) values ('Why So Lonely', 'JYP Entertainment');
+insert into AlbumInfo(album, company) values ('Fancy You', 'JYP Entertainment');
+insert into AlbumInfo(album, company) values ('Sticker', 'SM Entertainment');
+insert into AlbumInfo(album, company) values ('Eyes Wide Open', 'JYP Entertainment');
+insert into AlbumInfo(album, company) values ('Eyes on You', 'JYP Entertainment');
 
 insert into Photocard(cardID, releaseDate, album) values (1001, date '2017-05-15', 'Signal');
 insert into Photocard(cardID, releaseDate, album) values (1002, date '2020-10-02', 'The Album');
 insert into Photocard(cardID, releaseDate, album) values (1003, date '2017-11-17', 'Perfect Velvet');
 insert into Photocard(cardID, releaseDate, album) values (1004, date '2017-02-13', 'You Never Walk Alone');
 insert into Photocard(cardID, releaseDate, album) values (1005, date '2018-12-13', 'Love Shot');
+insert into Photocard(cardID, releaseDate, album) values (1006, date '2020-06-01', 'More & More');
+insert into Photocard(cardID, releaseDate, album) values (1007, date '2019-04-22', 'Kill This Love');
+insert into Photocard(cardID, releaseDate, album) values (1008, date '2019-07-29', 'Feel Special');
+insert into Photocard(cardID, releaseDate, album) values (1009, date '2020-02-21', 'Map of the Soul: 7');
+insert into Photocard(cardID, releaseDate, album) values (1010, date '2016-08-19', 'WINGS');
+insert into Photocard(cardID, releaseDate, album) values (1011, date '2016-06-10', 'Why So Lonely');
+insert into Photocard(cardID, releaseDate, album) values (1012, date '2019-05-15', 'Fancy You');
+insert into Photocard(cardID, releaseDate, album) values (1013, date '2021-08-23', 'Sticker');
+insert into Photocard(cardID, releaseDate, album) values (1014, date '2020-10-26', 'Eyes Wide Open');
+insert into Photocard(cardID, releaseDate, album) values (1015, date '2018-03-26', 'Eyes on You');
+
 
 insert into MemberBelongsTo(memberID, memberName, birthdate, groupName) values (201, 'Nayeon', date '1995-09-22', 'TWICE');
 insert into MemberBelongsTo(memberID, memberName, birthdate, groupName) values (202, 'Jisoo', date '1995-01-03', 'BLACKPINK');
@@ -114,6 +135,11 @@ insert into ParticipateInTrade(tradeID, status, userID1, userID2) values (9002, 
 insert into ParticipateInTrade(tradeID, status, userID1, userID2) values (9003, 'pending', 3, 4);
 insert into ParticipateInTrade(tradeID, status, userID1, userID2) values (9004, 'cancelled', 4, 5);
 insert into ParticipateInTrade(tradeID, status, userID1, userID2) values (9005, 'completed', 1, 5);
+insert into ParticipateInTrade(tradeID, status, userID1, userID2) values (9006, 'pending',   3, 1);
+insert into ParticipateInTrade(tradeID, status, userID1, userID2) values (9007, 'pending',   2, 3);
+insert into ParticipateInTrade(tradeID, status, userID1, userID2) values (9008, 'completed', 4, 1);
+insert into ParticipateInTrade(tradeID, status, userID1, userID2) values (9009, 'pending',   5, 1);
+insert into ParticipateInTrade(tradeID, status, userID1, userID2) values (9010, 'cancelled', 2, 5);
 
 insert into Exchanges(cardID, tradeID) values (1001, 9001);
 insert into Exchanges(cardID, tradeID) values (1003, 9001);
