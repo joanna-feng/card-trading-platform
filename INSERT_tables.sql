@@ -78,7 +78,7 @@ insert into AlbumInfo(album, company) values ('The Album', 'YG Entertainment');
 insert into AlbumInfo(album, company) values ('Perfect Velvet', 'SM Entertainment');
 insert into AlbumInfo(album, company) values ('You Never Walk Alone', 'HYBE');
 insert into AlbumInfo(album, company) values ('Love Shot', 'SM Entertainment');
-insert into AlbumInfo(album, company) values ('More & More', 'JYP Entertainment');
+insert into AlbumInfo(album, company) values ('More and More', 'JYP Entertainment');
 insert into AlbumInfo(album, company) values ('Kill This Love', 'YG Entertainment');
 insert into AlbumInfo(album, company) values ('Feel Special', 'JYP Entertainment');
 insert into AlbumInfo(album, company) values ('Map of the Soul: 7', 'HYBE');
@@ -94,7 +94,7 @@ insert into Photocard(cardID, releaseDate, album) values (1002, date '2020-10-02
 insert into Photocard(cardID, releaseDate, album) values (1003, date '2017-11-17', 'Perfect Velvet');
 insert into Photocard(cardID, releaseDate, album) values (1004, date '2017-02-13', 'You Never Walk Alone');
 insert into Photocard(cardID, releaseDate, album) values (1005, date '2018-12-13', 'Love Shot');
-insert into Photocard(cardID, releaseDate, album) values (1006, date '2020-06-01', 'More & More');
+insert into Photocard(cardID, releaseDate, album) values (1006, date '2020-06-01', 'More and More');
 insert into Photocard(cardID, releaseDate, album) values (1007, date '2019-04-22', 'Kill This Love');
 insert into Photocard(cardID, releaseDate, album) values (1008, date '2019-07-29', 'Feel Special');
 insert into Photocard(cardID, releaseDate, album) values (1009, date '2020-02-21', 'Map of the Soul: 7');
