@@ -76,50 +76,62 @@ async function testOracleConnection() {
     });
 }
 
+// Query 2: Update AppUser with optional updates
 async function updateAppUser(userID, username, email, address) {
     return await withOracleDB(async (connection) => {
-        const userCheck = await connection.execute(
-            `SELECT COUNT(*) AS CNT
-             FROM AppUser
+
+        // 1. Check if user exists
+        const checkUser = await connection.execute(
+            `SELECT username, email, address 
+             FROM AppUser 
              WHERE userID = :userID`,
             { userID },
             { outFormat: oracledb.OUT_FORMAT_OBJECT }
         );
-        const userCount = userCheck.rows[0].CNT;
-        if (userCount === 0) {
-            return { success: false, reason: 'NO_SUCH_USER' };
+
+        if (checkUser.rows.length === 0) {
+            return { success: false, reason: "NO_SUCH_USER" };
         }
 
-        const emailCheck = await connection.execute(
-            `SELECT COUNT(*) AS CNT
-             FROM AppUser
-             WHERE email = :email
-               AND userID <> :userID`,
-            { email, userID },
-            { outFormat: oracledb.OUT_FORMAT_OBJECT }
-        );
-        const emailCount = emailCheck.rows[0].CNT;
-        if (emailCount > 0) {
-            return { success: false, reason: 'EMAIL_TAKEN' };
+        const old = checkUser.rows[0];
+
+        // 2. Compute new values (blank = keep old value)
+        const newUsername = (username && username.trim() !== "") ? username : old.USERNAME;
+        const newEmail    = (email && email.trim() !== "") ? email : old.EMAIL;
+        const newAddress  = (address && address.trim() !== "") ? address : old.ADDRESS;
+
+        // 3. If email changed, ensure it's unique
+        if (newEmail !== old.EMAIL) {
+            const emailCheck = await connection.execute(
+                `SELECT COUNT(*) AS CNT
+                 FROM AppUser
+                 WHERE email = :email
+                   AND userID <> :userID`,
+                { email: newEmail, userID },
+                { outFormat: oracledb.OUT_FORMAT_OBJECT }
+            );
+
+            if (emailCheck.rows[0].CNT > 0) {
+                return { success: false, reason: "EMAIL_TAKEN" };
+            }
         }
 
         const result = await connection.execute(
-            `
-            UPDATE AppUser
-            SET username = :username,
-                email    = :email,
-                address  = :address
-            WHERE userID = :userID
-            `,
-            { userID, username, email, address },
+            `UPDATE AppUser
+             SET username = :username,
+                 email    = :email,
+                 address  = :address
+             WHERE userID = :userID`,
+            {
+                userID,
+                username: newUsername,
+                email: newEmail,
+                address: newAddress
+            },
             { autoCommit: true }
         );
 
-        if (result.rowsAffected && result.rowsAffected > 0) {
-            return { success: true };
-        } else {
-            return { success: false, reason: 'UNKNOWN' };
-        }
+        return { success: true };
     });
 }
 
