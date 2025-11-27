@@ -8,7 +8,7 @@
  * adjust or expand these functions to match both your 
  *   backend endpoints 
  * and 
- *   HTML structure.
+ *   HTML structure. 
  * 
  */
 
@@ -36,139 +36,237 @@ async function checkDbConnection() {
     });
 }
 
-// Fetches data from the demotable and displays it.
-async function fetchAndDisplayUsers() {
-    const tableElement = document.getElementById('demotable');
-    const tableBody = tableElement.querySelector('tbody');
+//update AppUser table
+async function updateAppUser(event) {
+    event.preventDefault();
 
-    const response = await fetch('/demotable', {
-        method: 'GET'
-    });
+    const userID = document.getElementById('updateUserID').value;
+    const username = document.getElementById('updateUsername').value;
+    const email = document.getElementById('updateEmail').value;
+    const address = document.getElementById('updateAddress').value;
 
-    const responseData = await response.json();
-    const demotableContent = responseData.data;
+    const msg = document.getElementById('updateUserResultMsg');
+    msg.textContent = '';   
 
-    // Always clear old, already fetched data before new fetching process.
-    if (tableBody) {
-        tableBody.innerHTML = '';
-    }
-
-    demotableContent.forEach(user => {
-        const row = tableBody.insertRow();
-        user.forEach((field, index) => {
-            const cell = row.insertCell(index);
-            cell.textContent = field;
+    try {
+        const response = await fetch('/update-user', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ userID, username, email, address })
         });
-    });
-}
 
-// This function resets or initializes the demotable.
-async function resetDemotable() {
-    const response = await fetch("/initiate-demotable", {
-        method: 'POST'
-    });
-    const responseData = await response.json();
+        const data = await response.json();
 
-    if (responseData.success) {
-        const messageElement = document.getElementById('resetResultMsg');
-        messageElement.textContent = "demotable initiated successfully!";
-        fetchTableData();
-    } else {
-        alert("Error initiating table!");
+        if (data.success) {
+            msg.textContent = "User updated successfully!";
+        } else if (data.reason === 'NO_SUCH_USER') {
+            msg.textContent = "Error: this UserID does not exist.";
+        } else if (data.reason === 'EMAIL_TAKEN') {
+            msg.textContent = "Error: this email is already used by another user.";
+        } else {
+            msg.textContent = data.message || "Error updating user.";
+        }
+    } catch (err) {
+        console.error(err);
+        msg.textContent = "Network or server error when updating user.";
     }
 }
 
-// Inserts new records into the demotable.
-async function insertDemotable(event) {
+async function searchPosts(event) {
     event.preventDefault();
 
-    const idValue = document.getElementById('insertId').value;
-    const nameValue = document.getElementById('insertName').value;
+    const errorElem = document.getElementById("searchError");
+    const tbody = document.querySelector("#postsTable tbody");
 
-    const response = await fetch('/insert-demotable', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            id: idValue,
-            name: nameValue
-        })
+    errorElem.textContent = "";
+    tbody.innerHTML = "";
+
+    const rows = document.querySelectorAll(".cond-row");
+    const conditions = [];
+
+    rows.forEach((row, index) => {
+        const attrSelect = row.querySelector(".attr");
+        const valInput = row.querySelector(".val");
+
+        const attr = attrSelect ? attrSelect.value : "";
+        const value = valInput ? valInput.value.trim() : "";
+
+        if (!attr && !value) {
+            return;
+        }
+
+        if (!attr || !value) {
+            errorElem.textContent =
+                "Both attribute and value must be provided for a condition.";
+            throw new Error("Incomplete condition input");
+        }
+
+        if (attr === "region" || attr === "status") {
+            if (!/^[A-Za-z\s]+$/.test(value)) {
+                errorElem.textContent =
+                    "Region/Status should contain letters only.";
+                throw new Error("Invalid region/status");
+            }
+        }
+
+        if (attr === "userID") {
+            if (!/^\d+$/.test(value)) {
+                errorElem.textContent =
+                    "User ID must be an integer.";
+                throw new Error("Invalid userID");
+            }
+        }
+
+        if (attr === "postDate") {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+                errorElem.textContent =
+                    "Post Date must be in YYYY-MM-DD format.";
+                throw new Error("Invalid date");
+            }
+        }
+
+        let connector = null;
+        if (index > 0) {
+            const logicSelect = row.querySelector(".logic");
+            connector = logicSelect ? logicSelect.value : "AND";
+        }
+
+        conditions.push({ connector, attr, value });
     });
 
-    const responseData = await response.json();
-    const messageElement = document.getElementById('insertResultMsg');
+    try {
+        const response = await fetch("/search-posts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ conditions })
+        });
 
-    if (responseData.success) {
-        messageElement.textContent = "Data inserted successfully!";
-        fetchTableData();
-    } else {
-        messageElement.textContent = "Error inserting data!";
+        const data = await response.json();
+
+        if (!data.success) {
+            errorElem.textContent = data.error || "Search failed.";
+            return;
+        }
+
+        data.rows.forEach((row) => {
+            const tr = document.createElement("tr");
+            const [postID, statusTxt, dateTime, userID, region, offer, ask] = row;
+
+            const dateOnly =
+                dateTime && typeof dateTime === "string"
+                    ? dateTime.split("T")[0]
+                    : "";
+
+            [postID, statusTxt, dateOnly, userID, region, offer, ask].forEach((col) => {
+                const td = document.createElement("td");
+                td.textContent = col ?? "";
+                tr.appendChild(td);
+            });
+
+            tbody.appendChild(tr);
+        });
+    } catch (err) {
+        errorElem.textContent = "Search failed. Please try again later.";
     }
 }
 
-// Updates names in the demotable.
-async function updateNameDemotable(event) {
-    event.preventDefault();
+// helper
+function addNewConditionRow() {
+    const container = document.getElementById("extraConds");
+    if (!container) return;
 
-    const oldNameValue = document.getElementById('updateOldName').value;
-    const newNameValue = document.getElementById('updateNewName').value;
-
-    const response = await fetch('/update-name-demotable', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            oldName: oldNameValue,
-            newName: newNameValue
-        })
-    });
-
-    const responseData = await response.json();
-    const messageElement = document.getElementById('updateNameResultMsg');
-
-    if (responseData.success) {
-        messageElement.textContent = "Name updated successfully!";
-        fetchTableData();
-    } else {
-        messageElement.textContent = "Error updating name!";
+    if (container.children.length >= 2) {
+        return;
     }
+
+    const row = document.createElement("div");
+    row.className = "cond-row";
+    row.style.marginTop = "6px";
+
+    row.innerHTML = `
+        <select class="logic">
+            <option value="AND">AND</option>
+            <option value="OR">OR</option>
+        </select>
+
+        <select class="attr">
+            <option value=""></option>
+            <option value="region">Region</option>
+            <option value="status">Status</option>
+            <option value="userID">User ID</option>
+            <option value="postDate">Post Date</option>
+        </select>
+
+        <span>=</span>
+        <input type="text" class="val">
+    `;
+
+    container.appendChild(row);
 }
 
-// Counts rows in the demotable.
-// Modify the function accordingly if using different aggregate functions or procedures.
-async function countDemotable() {
-    const response = await fetch("/count-demotable", {
-        method: 'GET'
+// Q9
+async function loadRegionActivity() {
+    const tableBody = document.querySelector('#regionActivityTable tbody');
+    tableBody.innerHTML = '';
+
+    const response = await fetch('/analytics/region-posts', { method: 'GET' });
+    const data = await response.json();
+
+    data.rows.forEach(row => {
+        const [region, avgPosts] = row;   
+
+        const tr = document.createElement('tr');
+
+        const tdRegion = document.createElement('td');
+        tdRegion.textContent = region;
+        tr.appendChild(tdRegion);
+
+        const tdAvg = document.createElement('td');
+        tdAvg.textContent = avgPosts != null ? Number(avgPosts).toFixed(2) : '';
+        tr.appendChild(tdAvg);
+
+        tableBody.appendChild(tr);
     });
-
-    const responseData = await response.json();
-    const messageElement = document.getElementById('countResultMsg');
-
-    if (responseData.success) {
-        const tupleCount = responseData.count;
-        messageElement.textContent = `The number of tuples in demotable: ${tupleCount}`;
-    } else {
-        alert("Error in count demotable!");
-    }
 }
 
+// Q10
+async function loadTwiceCollectors() {
+    const tableBody = document.querySelector('#twiceCollectorsTable tbody');
+    tableBody.innerHTML = '';
+
+    const response = await fetch('/analytics/twice-collectors', { method: 'GET' });
+    const data = await response.json();
+
+    data.rows.forEach(row => {
+        const [userID, username] = row;   
+
+        const tr = document.createElement('tr');
+
+        const tdId = document.createElement('td');
+        tdId.textContent = userID;
+        tr.appendChild(tdId);
+
+        const tdName = document.createElement('td');
+        tdName.textContent = username;
+        tr.appendChild(tdName);
+
+        tableBody.appendChild(tr);
+    });
+}
 
 // ---------------------------------------------------------------
 // Initializes the webpage functionalities.
 // Add or remove event listeners based on the desired functionalities.
 window.onload = function() {
     checkDbConnection();
-    fetchTableData();
-    document.getElementById("resetDemotable").addEventListener("click", resetDemotable);
-    document.getElementById("insertDemotable").addEventListener("submit", insertDemotable);
-    document.getElementById("updataNameDemotable").addEventListener("submit", updateNameDemotable);
-    document.getElementById("countDemotable").addEventListener("click", countDemotable);
+    document.getElementById("updateAppUserForm").addEventListener("submit", updateAppUser);
+    document.getElementById("searchPostsForm").addEventListener("submit", searchPosts); 
+    document.getElementById("btnRegionActivity")
+            .addEventListener("click", loadRegionActivity);
+    document.getElementById("btnTwiceCollectors")
+            .addEventListener("click", loadTwiceCollectors);
+    document.getElementById("addCondBtn").addEventListener("click", addNewConditionRow);
 };
 
-// General function to refresh the displayed table data. 
-// You can invoke this after any table-modifying operation to keep consistency.
-function fetchTableData() {
-    fetchAndDisplayUsers();
-}

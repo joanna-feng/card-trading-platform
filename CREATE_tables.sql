@@ -95,7 +95,7 @@ create table Features (
         on delete cascade
 );
 -- ON DELETE CASCADE: if a card is deleted then there is no such a "features in" relationship
--- ON DELETE set null: A card still exists if the member it features is deleted
+-- ON DELETE CASCADE: if a member is deleted, the corresponding feature relations are also removed.
 
 create table HasWishList (
     userID int not null,

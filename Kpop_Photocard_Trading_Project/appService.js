@@ -1,7 +1,7 @@
 const oracledb = require('oracledb');
 const loadEnvFile = require('./utils/envUtil');
 
-const envVariables = loadEnvFile('./.env');
+const envVariables = loadEnvFile('./.env'); 
 
 // Database configuration setup. Ensure your .env file has the required database credentials.
 const dbConfig = {
@@ -76,77 +76,201 @@ async function testOracleConnection() {
     });
 }
 
-async function fetchDemotableFromDb() {
+// Query 2: Update AppUser with optional updates
+async function updateAppUser(userID, username, email, address) {
     return await withOracleDB(async (connection) => {
-        const result = await connection.execute('SELECT * FROM DEMOTABLE');
-        return result.rows;
-    }).catch(() => {
-        return [];
-    });
-}
 
-async function initiateDemotable() {
-    return await withOracleDB(async (connection) => {
-        try {
-            await connection.execute(`DROP TABLE DEMOTABLE`);
-        } catch(err) {
-            console.log('Table might not exist, proceeding to create...');
+        // 1. Check if user exists
+        const checkUser = await connection.execute(
+            `SELECT username, email, address 
+             FROM AppUser 
+             WHERE userID = :userID`,
+            { userID },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        if (checkUser.rows.length === 0) {
+            return { success: false, reason: "NO_SUCH_USER" };
         }
 
-        const result = await connection.execute(`
-            CREATE TABLE DEMOTABLE (
-                id NUMBER PRIMARY KEY,
-                name VARCHAR2(20)
-            )
-        `);
-        return true;
-    }).catch(() => {
-        return false;
-    });
-}
+        const old = checkUser.rows[0];
 
-async function insertDemotable(id, name) {
-    return await withOracleDB(async (connection) => {
+        // 2. Compute new values (blank = keep old value)
+        const newUsername = (username && username.trim() !== "") ? username : old.USERNAME;
+        const newEmail    = (email && email.trim() !== "") ? email : old.EMAIL;
+        const newAddress  = (address && address.trim() !== "") ? address : old.ADDRESS;
+
+        // 3. If email changed, ensure it's unique
+        if (newEmail !== old.EMAIL) {
+            const emailCheck = await connection.execute(
+                `SELECT COUNT(*) AS CNT
+                 FROM AppUser
+                 WHERE email = :email
+                   AND userID <> :userID`,
+                { email: newEmail, userID },
+                { outFormat: oracledb.OUT_FORMAT_OBJECT }
+            );
+
+            if (emailCheck.rows[0].CNT > 0) {
+                return { success: false, reason: "EMAIL_TAKEN" };
+            }
+        }
+
         const result = await connection.execute(
-            `INSERT INTO DEMOTABLE (id, name) VALUES (:id, :name)`,
-            [id, name],
+            `UPDATE AppUser
+             SET username = :username,
+                 email    = :email,
+                 address  = :address
+             WHERE userID = :userID`,
+            {
+                userID,
+                username: newUsername,
+                email: newEmail,
+                address: newAddress
+            },
             { autoCommit: true }
         );
 
-        return result.rowsAffected && result.rowsAffected > 0;
-    }).catch(() => {
-        return false;
+        return { success: true };
     });
 }
 
-async function updateNameDemotable(oldName, newName) {
+// Query 4: flexible selection on posts with AND/OR conditions
+async function searchPosts(payload) {
     return await withOracleDB(async (connection) => {
+
+        const baseSql = `
+            SELECT
+                p.postID,
+                p.status,
+                TRUNC(p.dateTime) AS postDate,
+                p.userID,
+                p.region,
+                ot.cardID AS offerCardID,
+                af.cardID AS askForCardID
+            FROM CreatesPostAndListsIn p
+                 JOIN OfferToTradeOn ot ON p.postID = ot.postID
+                 JOIN AskFor        af ON p.postID = af.postID
+            WHERE 1 = 1
+        `;
+
+        const conditions = payload.conditions || [];
+
+        let whereSql = "";
+        const binds = {};
+        let bindIndex = 0;
+
+        for (let i = 0; i < conditions.length; i++) {
+            const cond = conditions[i];
+            if (!cond || !cond.attr || !cond.value) continue;
+
+            const connector = (i === 0)
+                ? " AND "
+                : ` ${ (cond.connector === "OR") ? "OR" : "AND" } `;
+
+            const bindName = `v${bindIndex++}`;
+            let expr;
+
+            switch (cond.attr) {
+                case "region":
+                    expr = `UPPER(p.region) = UPPER(:${bindName})`;
+                    break;
+                case "status":
+                    expr = `UPPER(p.status) = UPPER(:${bindName})`;
+                    break;
+                case "userID":
+                    expr = `p.userID = :${bindName}`;
+                    break;
+                case "postDate":
+                    expr = `TRUNC(p.dateTime) = TO_DATE(:${bindName}, 'YYYY-MM-DD')`;
+                    break;
+                default:
+                    continue;
+            }
+
+            binds[bindName] = cond.value;
+            whereSql += connector + expr;
+        }
+
+        const finalSql = baseSql + whereSql + `
+            ORDER BY postDate DESC, p.postID
+        `;
+
         const result = await connection.execute(
-            `UPDATE DEMOTABLE SET name=:newName where name=:oldName`,
-            [newName, oldName],
-            { autoCommit: true }
+            finalSql,
+            binds,
+            { outFormat: oracledb.OUT_FORMAT_ARRAY }
         );
 
-        return result.rowsAffected && result.rowsAffected > 0;
-    }).catch(() => {
-        return false;
+        return result;
     });
 }
 
-async function countDemotable() {
+// Query 9: Nested Aggregation + GROUP BY
+async function nestedAggregationPosts() {
     return await withOracleDB(async (connection) => {
-        const result = await connection.execute('SELECT Count(*) FROM DEMOTABLE');
-        return result.rows[0][0];
-    }).catch(() => {
-        return -1;
-    });
+        const sql = `
+            SELECT t.region,
+                   AVG(t.posts_per_user) AS avg_posts_per_user
+            FROM  (
+                      SELECT p.region,
+                             p.userID,
+                             COUNT(*) AS posts_per_user
+                      FROM   CreatesPostAndListsIn p
+                      GROUP BY p.region, p.userID
+                  ) t
+            GROUP BY t.region
+            HAVING AVG(t.posts_per_user) >
+                   (
+                       SELECT AVG(inner_t.posts_per_user)
+                       FROM   (
+                                  SELECT p2.userID,
+                                         COUNT(*) AS posts_per_user
+                                  FROM   CreatesPostAndListsIn p2
+                                  GROUP BY p2.userID
+                              ) inner_t
+                   )
+            ORDER BY avg_posts_per_user DESC
+        `;
+
+        const options = { outFormat: oracledb.OUT_FORMAT_ARRAY };
+        const result  = await connection.execute(sql, {}, options);
+        return result;
+    }).catch(() => ({ rows: [] }));
+}
+
+// Query 10: Division via MINUS
+async function usersWithAllTwiceCards() {
+    return await withOracleDB(async (connection) => {
+        const sql = `
+            SELECT u.userID, u.username
+            FROM   AppUser u
+            MINUS
+            SELECT DISTINCT u2.userID, u2.username
+            FROM   AppUser u2
+                   CROSS JOIN (
+                        SELECT DISTINCT pc.cardID
+                        FROM   Photocard       pc
+                               JOIN Features        f  ON f.cardID   = pc.cardID
+                               JOIN MemberBelongsTo mb ON mb.memberID = f.memberID
+                        WHERE  mb.groupName = 'TWICE'
+                   ) requiredCards
+                   LEFT JOIN HasCollection hc
+                          ON hc.userID = u2.userID
+                         AND hc.cardID = requiredCards.cardID
+            WHERE  hc.cardID IS NULL
+        `;
+
+        const options = { outFormat: oracledb.OUT_FORMAT_ARRAY };
+        const result  = await connection.execute(sql, {}, options);
+        return result;
+    }).catch(() => ({ rows: [] }));
 }
 
 module.exports = {
     testOracleConnection,
-    fetchDemotableFromDb,
-    initiateDemotable, 
-    insertDemotable, 
-    updateNameDemotable, 
-    countDemotable
+    updateAppUser,
+    searchPosts,
+    nestedAggregationPosts,     
+    usersWithAllTwiceCards   
 };

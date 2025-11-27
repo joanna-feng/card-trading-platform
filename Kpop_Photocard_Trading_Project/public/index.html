@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"> 
 <head>
     <meta charset="UTF-8">
     <!-- This meta tag ensures that the website renders correctly across different device sizes, enhancing mobile responsiveness. -->
@@ -24,60 +24,113 @@
 
     <br><hr><br> <!-- ========================================================================= -->
 
-    <!-- Show 'Demotable'. 
-        Data will be fetched and inserted here dynamically using JavaScript. -->
-    <h2>Show Demotable</h2>
-    <table id="demotable" border="1">
-        <thead>
-            <tr>
-                <!--Table head, need to be adjusted accordingly to align with your own.-->
-                <th>ID</th>
-                <th>Name</th>
-            </tr>
-        </thead>
-        <tbody>
-        </tbody>
-    </table>
+    <h2>Update AppUser</h2>
 
-    <br><hr><br> <!-- ========================================================================= -->
+<p style="font-style: italic; color: #555; margin-top: -10px;">
+    Leave a field blank to keep its original value.
+</p>
 
-    <h2>Reset Demotable</h2>
-    <p>If you wish to reset the table press on the reset button. If this is the first time you're running this page, you MUST use reset</p>
-    <button id="resetDemotable"> reset </button> <br>
-    <!-- A placeholder to display messages related to the reset operation. -->
-    <div id="resetResultMsg"></div>
+<form id="updateAppUserForm">
 
-    <br><hr><br> <!-- ========================================================================= -->
+    <label>User ID:</label>
+    <input type="text" id="updateUserID"><br><br>
 
-    <h2> Insert Values into DemoTable </h2>
-    <form id="insertDemotable">
-        ID: <input type="number" id="insertId" placeholder="Enter ID" required> <br><br>
-        Name: <input type="text" id="insertName" placeholder="Enter Name" maxlength="20"> <br><br>
+    <label>New Username:</label>
+    <input type="text" id="updateUsername"><br><br>
 
-        <button type="submit"> insert </button> <br>
+    <label>New Email:</label>
+    <input type="email" id="updateEmail"><br><br>
+
+    <label>New Address:</label>
+    <input type="text" id="updateAddress"><br><br>
+
+
+    <button type="submit">Update User</button>
     </form>
-    <div id="insertResultMsg"></div>
+    <div id="updateUserResultMsg"></div>
 
     <br><hr><br> <!-- ========================================================================= -->
 
-    <h2>Update Name in DemoTable</h2>
-    <p>The values are case sensitive and if you enter in the wrong case, the update statement will not do anything.</p>
-    <form id="updataNameDemotable">
-        Old Name: <input type="text" id="updateOldName" placeholder="Enter Old Name" required> <br><br>
-        New Name: <input type="text" id="updateNewName" placeholder="Enter New Name" maxlength="20"> <br><br>
+    <h2>Search Posts (Selection)</h2>
 
-        <button type="submit"> update </button> <br>
-    </form>
-    <!-- A placeholder to display messages related to the update operation. -->
-    <div id="updateNameResultMsg"></div>
+<form id="searchPostsForm">
 
-    <br><hr><br> <!-- ========================================================================= -->
+    <div class="cond-row">
+        <span>Filter condition</span>
 
-    <h2>Count the Tuples in DemoTable</h2>
-    <button id="countDemotable"> count </button> <br><br>
-    <!-- A placeholder to display the count result. -->
-    <div id="countResultMsg"></div> <br>
+        <select class="attr">
+            <option value=""></option>
+            <option value="region">Region</option>
+            <option value="status">Status</option>
+            <option value="userID">User ID</option>
+            <option value="postDate">Post Date</option>
+        </select>
 
+        <span>=</span>
+        <input type="text" class="val">
+
+        <button type="button" id="addCondBtn">+</button>
+    </div>
+
+    <div id="extraConds"></div>
+
+    <br>
+    <button type="submit">Search</button>
+</form>
+
+<p id="searchError" style="color: black; margin-top: 4px;"></p>
+
+<br>
+
+<table id="postsTable" border="1">
+    <thead>
+        <tr>
+            <th>PostID</th>
+            <th>Status</th>
+            <th>Date</th>
+            <th>UserID</th>
+            <th>Region</th>
+            <th>Offer Photocard ID</th>
+            <th>Ask For Photocard ID</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<br><hr><br> <!-- ========================================================================= -->
+
+    <h2>Active Regions (Query 9)</h2>
+    <p style="font-style: italic; color: #444; margin-top: -10px;">
+        This query finds active regions - regional posts per users greater than global average.
+    </p>
+    <button id="btnRegionActivity">Show Active Regions</button>
+<br><br>
+<table id="regionActivityTable" border="1">
+    <thead>
+        <tr>
+            <th>Region</th>
+            <th>Avg Posts per User</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<br><hr><br> <!-- ========================================================================= -->
+
+<h2>Users Who Own All TWICE Cards (Query 10)</h2>
+<button id="btnTwiceCollectors" type="button">Show TWICE Collectors</button>
+<br><br>
+<table id="twiceCollectorsTable" border="1">
+    <thead>
+        <tr>
+            <th>UserID</th>
+            <th>Username</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<br><hr><br> <!-- ========================================================================= -->
     <!-- ===================================================================================== -->
     <!-- External JavaScript file that contains the functionality/logic for the operations above. -->
     <script src="scripts.js"></script>
