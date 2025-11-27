@@ -154,6 +154,12 @@ async function fetchGroupsByType(groupTypes = ['Female', 'Male', 'Mixed']) {
 
 async function fetchActiveTraders(minTrades = 1) {
     return await withOracleDB(async (connection) => {
+        minTrades = Number(minTrades);
+
+        if (!Number.isInteger(minTrades) || minTrades < 1) {
+            console.warn(`Invalid minTrades: ${minTrades}, defaulting to 1`);
+            minTrades = 1;
+        }
         const result = await connection.execute(
             `SELECT u.userID, u.username, COUNT(*) AS trade_count
             FROM AppUser u
@@ -167,7 +173,8 @@ async function fetchActiveTraders(minTrades = 1) {
             { outFormat: oracledb.OUT_FORMAT_OBJECT }
         );
         return result.rows;
-    }).catch(() => {
+    }).catch((error) => {
+        console.error("FETCH ACTIVE TRADERS ERROR:", error.message);
         return [];
     });
 }

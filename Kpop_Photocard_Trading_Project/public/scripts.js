@@ -12,8 +12,6 @@
  * 
  */
 
-import { fetchActiveTraders } from './HAVING_traders.js';
-
 // This function checks the database connection and updates its status on the frontend.
 async function checkDbConnection() {
     const statusElem = document.getElementById('dbStatus');
@@ -151,6 +149,48 @@ function showAllGroups() {
     document.getElementById('maleCheckbox').checked = true;
     document.getElementById('mixedCheckbox').checked = true;
     fetchAndDisplayGroups();
+}
+
+async function fetchActiveTraders() {
+    const minTradesInput = document.getElementById('minTrades').value;
+    const tableBody = document.getElementById('activeTraderTable').querySelector('tbody');
+    const messageElement = document.getElementById('activeTraderMsg');
+    
+    // add errors catching
+    let minTrades = parseInt(minTradesInput);
+    if (isNaN(minTrades) || minTrades < 1 || !Number.isInteger(Number(minTradesInput))) {
+        messageElement.textContent = "Please enter a valid positive integer (minimum 1).";
+        messageElement.style.color = 'red';
+        tableBody.innerHTML = '';
+        return;
+    }
+
+    const response = await fetch(`/users/active-traders?minTrades=${minTrades}`, {
+        method: 'GET'
+    });
+    
+    const responseData = await response.json();
+    const traders = responseData.data;
+    
+    tableBody.innerHTML = '';
+    
+    // add more specific comments
+    if (traders.length === 0) {
+        messageElement.textContent = `No users found with ${minTrades} or more pending trades.`;
+        messageElement.style.color = 'orange';
+        return;
+    }
+    
+    traders.forEach(trader => {
+        const row = tableBody.insertRow();
+        row.insertCell(0).textContent = trader.USERID;
+        row.insertCell(1).textContent = trader.USERNAME;
+        row.insertCell(2).textContent = trader.TRADE_COUNT;
+    });
+    
+    // add more specific comments
+    messageElement.textContent = `Found ${traders.length} active trader(s) with ${minTrades}+ pending trades.`;
+    messageElement.style.color = 'green';
 }
 
 
