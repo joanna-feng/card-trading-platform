@@ -74,23 +74,57 @@ async function updateAppUser(event) {
     }
 }
 
-// Selection: up to 3 conditions with AND / OR
 async function searchPosts(event) {
     event.preventDefault();
 
-    const rows = document.querySelectorAll(".cond-row");
+    const errorElem = document.getElementById("searchError");
+    const tbody = document.querySelector("#postsTable tbody");
 
+    errorElem.textContent = "";
+    tbody.innerHTML = "";
+
+    const rows = document.querySelectorAll(".cond-row");
     const conditions = [];
 
     rows.forEach((row, index) => {
         const attrSelect = row.querySelector(".attr");
-        const valInput   = row.querySelector(".val");
+        const valInput = row.querySelector(".val");
 
         const attr = attrSelect ? attrSelect.value : "";
         const value = valInput ? valInput.value.trim() : "";
 
-        if (!attr || !value) {
+        if (!attr && !value) {
             return;
+        }
+
+        if (!attr || !value) {
+            errorElem.textContent =
+                "Both attribute and value must be provided for a condition.";
+            throw new Error("Incomplete condition input");
+        }
+
+        if (attr === "region" || attr === "status") {
+            if (!/^[A-Za-z\s]+$/.test(value)) {
+                errorElem.textContent =
+                    "Region/Status should contain letters only.";
+                throw new Error("Invalid region/status");
+            }
+        }
+
+        if (attr === "userID") {
+            if (!/^\d+$/.test(value)) {
+                errorElem.textContent =
+                    "User ID must be an integer.";
+                throw new Error("Invalid userID");
+            }
+        }
+
+        if (attr === "postDate") {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+                errorElem.textContent =
+                    "Post Date must be in YYYY-MM-DD format.";
+                throw new Error("Invalid date");
+            }
         }
 
         let connector = null;
@@ -102,43 +136,40 @@ async function searchPosts(event) {
         conditions.push({ connector, attr, value });
     });
 
-    const response = await fetch("/search-posts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conditions })
-    });
-
-    const data = await response.json();
-    const tbody = document.querySelector("#postsTable tbody");
-    tbody.innerHTML = "";
-
-    if (!data.success) {
-        const tr = document.createElement("tr");
-        const td = document.createElement("td");
-        td.colSpan = 7;
-        td.textContent = data.error || "Search failed.";
-        tr.appendChild(td);
-        tbody.appendChild(tr);
-        return;
-    }
-
-    data.rows.forEach(row => {
-        const tr = document.createElement("tr");
-        const [postID, statusTxt, dateTime, userID, region, offer, ask] = row;
-
-        const dateOnly =
-            dateTime && typeof dateTime === "string"
-                ? dateTime.split("T")[0]
-                : "";
-
-        [postID, statusTxt, dateOnly, userID, region, offer, ask].forEach(col => {
-            const td = document.createElement("td");
-            td.textContent = col ?? "";
-            tr.appendChild(td);
+    try {
+        const response = await fetch("/search-posts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ conditions })
         });
 
-        tbody.appendChild(tr);
-    });
+        const data = await response.json();
+
+        if (!data.success) {
+            errorElem.textContent = data.error || "Search failed.";
+            return;
+        }
+
+        data.rows.forEach((row) => {
+            const tr = document.createElement("tr");
+            const [postID, statusTxt, dateTime, userID, region, offer, ask] = row;
+
+            const dateOnly =
+                dateTime && typeof dateTime === "string"
+                    ? dateTime.split("T")[0]
+                    : "";
+
+            [postID, statusTxt, dateOnly, userID, region, offer, ask].forEach((col) => {
+                const td = document.createElement("td");
+                td.textContent = col ?? "";
+                tr.appendChild(td);
+            });
+
+            tbody.appendChild(tr);
+        });
+    } catch (err) {
+        errorElem.textContent = "Search failed. Please try again later.";
+    }
 }
 
 // helper
