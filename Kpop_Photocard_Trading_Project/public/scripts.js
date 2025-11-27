@@ -37,48 +37,6 @@ async function checkDbConnection() {
     });
 }
 
-// Fetches data from the demotable and displays it.
-async function fetchAndDisplayUsers() {
-    const tableElement = document.getElementById('demotable');
-    const tableBody = tableElement.querySelector('tbody');
-
-    const response = await fetch('/demotable', {
-        method: 'GET'
-    });
-
-    const responseData = await response.json();
-    const demotableContent = responseData.data;
-
-    // Always clear old, already fetched data before new fetching process.
-    if (tableBody) {
-        tableBody.innerHTML = '';
-    }
-
-    demotableContent.forEach(user => {
-        const row = tableBody.insertRow();
-        user.forEach((field, index) => {
-            const cell = row.insertCell(index);
-            cell.textContent = field;
-        });
-    });
-}
-
-// This function resets or initializes the demotable.
-async function resetDemotable() {
-    const response = await fetch("/initiate-demotable", {
-        method: 'POST'
-    });
-    const responseData = await response.json();
-
-    if (responseData.success) {
-        const messageElement = document.getElementById('resetResultMsg');
-        messageElement.textContent = "demotable initiated successfully!";
-        fetchTableData();
-    } else {
-        alert("Error initiating table!");
-    }
-}
-
 
 async function fetchAndDisplayPhotocards() {
     const tableBody = document.getElementById('photocardTable').querySelector('tbody');
@@ -202,8 +160,6 @@ function showAllGroups() {
 window.onload = function() {
     checkDbConnection();
     fetchTableData();
-    fetchAndDisplayPhotocards();
-    document.getElementById("resetDemotable").addEventListener("click", resetDemotable);
     document.getElementById("refreshPhotocards").addEventListener("click", fetchAndDisplayPhotocards);
     document.getElementById("filterGroupsBtn").addEventListener("click", fetchAndDisplayGroups);
     document.getElementById("showAllGroupsBtn").addEventListener("click", showAllGroups);
@@ -213,5 +169,5 @@ window.onload = function() {
 // General function to refresh the displayed table data. 
 // You can invoke this after any table-modifying operation to keep consistency.
 function fetchTableData() {
-    fetchAndDisplayUsers();
+    fetchAndDisplayPhotocards();
 }

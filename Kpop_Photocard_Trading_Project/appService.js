@@ -76,49 +76,6 @@ async function testOracleConnection() {
     });
 }
 
-async function fetchDemotableFromDb() {
-    return await withOracleDB(async (connection) => {
-        const result = await connection.execute('SELECT * FROM DEMOTABLE');
-        return result.rows;
-    }).catch(() => {
-        return [];
-    });
-}
-
-async function initiateDemotable() {
-    return await withOracleDB(async (connection) => {
-        try {
-            await connection.execute(`DROP TABLE DEMOTABLE`);
-        } catch(err) {
-            console.log('Table might not exist, proceeding to create...');
-        }
-
-        const result = await connection.execute(`
-            CREATE TABLE DEMOTABLE (
-                id NUMBER PRIMARY KEY,
-                name VARCHAR2(20)
-            )
-        `);
-        return true;
-    }).catch(() => {
-        return false;
-    });
-}
-
-async function insertDemotable(id, name) {
-    return await withOracleDB(async (connection) => {
-        const result = await connection.execute(
-            `INSERT INTO DEMOTABLE (id, name) VALUES (:id, :name)`,
-            [id, name],
-            { autoCommit: true }
-        );
-
-        return result.rowsAffected && result.rowsAffected > 0;
-    }).catch(() => {
-        return false;
-    });
-}
-
 async function fetchPhotocards() {
     return await withOracleDB(async (connection) => {
         const result = await connection.execute(
@@ -140,15 +97,15 @@ async function deletePhotocard(cardID){
             {autoCommit:true}
         );
 
-        const deleted = deleteResult.rowsAffected && deleteResult.rowsAffected > 0;
+        const deleted = deleteResult.rowsAffected > 0;
         
         if (deleted) {
             console.log(`DELETE PC: Successfully deleted photocard with ID ${cardID}`);
         } else {
             console.log(`DELETE PC: No card found with ID ${cardID}`);
         }
-        
         return deleted;
+
     }).catch((error) => {
         console.error("DELETE PC: Failed", error);
         return false;
@@ -195,7 +152,7 @@ async function fetchGroupsByType(groupTypes = ['Female', 'Male', 'Mixed']) {
     });
 }
 
-async function fetchActiveTraders(minTrades = 3) {
+async function fetchActiveTraders(minTrades = 1) {
     return await withOracleDB(async (connection) => {
         const result = await connection.execute(
             `SELECT u.userID, u.username, COUNT(*) AS trade_count
@@ -215,37 +172,8 @@ async function fetchActiveTraders(minTrades = 3) {
     });
 }
 
-
-async function updateNameDemotable(oldName, newName) {
-    return await withOracleDB(async (connection) => {
-        const result = await connection.execute(
-            `UPDATE DEMOTABLE SET name=:newName where name=:oldName`,
-            [newName, oldName],
-            { autoCommit: true }
-        );
-
-        return result.rowsAffected && result.rowsAffected > 0;
-    }).catch(() => {
-        return false;
-    });
-}
-
-async function countDemotable() {
-    return await withOracleDB(async (connection) => {
-        const result = await connection.execute('SELECT Count(*) FROM DEMOTABLE');
-        return result.rows[0][0];
-    }).catch(() => {
-        return -1;
-    });
-}
-
 module.exports = {
     testOracleConnection,
-    fetchDemotableFromDb,
-    initiateDemotable, 
-    insertDemotable, 
-    updateNameDemotable, 
-    countDemotable,
     fetchPhotocards,
     deletePhotocard,
     fetchGroupsByType,
