@@ -119,16 +119,59 @@ async function insertAppUser(userID, username, email, address) {
             { userID, username, email, address },
             { autoCommit: true }
         );
-        return result.rowsAffected && result.rowsAffected > 0;
+        return { 
+            success: result.rowsAffected && result.rowsAffected > 0,
+            message: "User inserted successfully"
+        };
     }).catch((err) => {
         console.error('Insert AppUser error:', err);
-        return false;
+        return { 
+            success: false, 
+            error: err.message || "Failed to insert user" 
+        };
     });
 }
+
 
 async function insertHasWishList(userID, cardID, preferenceRanking) {
     return await withOracleDB(async (connection) => {
         try {
+            // First, check if UserID exists in AppUser
+            const userCheck = await connection.execute(
+                'SELECT COUNT(*) as count FROM AppUser WHERE userID = :userID',
+                { userID },
+                { outFormat: oracledb.OUT_FORMAT_OBJECT }
+            );
+            
+            // Check if CardID exists in Photocard
+            const cardCheck = await connection.execute(
+                'SELECT COUNT(*) as count FROM Photocard WHERE cardID = :cardID',
+                { cardID },
+                { outFormat: oracledb.OUT_FORMAT_OBJECT }
+            );
+            
+            const userExists = userCheck.rows[0].COUNT > 0;
+            const cardExists = cardCheck.rows[0].COUNT > 0;
+            
+            // Provide specific error messages based on which ID is missing
+            if (!userExists && !cardExists) {
+                return {
+                    success: false,
+                    error: "Both UserID and CardID do not exist"
+                };
+            } else if (!userExists) {
+                return {
+                    success: false, 
+                    error: "UserID does not exist in AppUser"
+                };
+            } else if (!cardExists) {
+                return {
+                    success: false,
+                    error: "CardID does not exist in Photocard"
+                };
+            }
+            
+            // If both IDs exist, proceed with the insertion
             const result = await connection.execute(
                 `INSERT INTO HasWishList(userID, cardID, preferenceRanking)
                  VALUES (:userID, :cardID, :prefRank)`,
@@ -139,15 +182,29 @@ async function insertHasWishList(userID, cardID, preferenceRanking) {
                 },
                 { autoCommit: true }
             );
-            console.log("INSERT_HASWISHLIST: Success!");
-            return result.rowsAffected && result.rowsAffected > 0;
+            
+            return { 
+                success: result.rowsAffected && result.rowsAffected > 0,
+                message: "Wishlist item inserted successfully!"
+            };
+            
         } catch (error) {
-            if (error.message.includes("ORA-02291")) {
-                console.log("INSERT_HASWISHLIST: Foreign key violation:", error.message);
-            } else {
-                console.log("INSERT_HASWISHLIST: Error:", error.message);
+            let errorMessage = "Failed to insert into wishlist";
+            
+            // Handle other types of errors
+            if (error.message.includes("ORA-00001")) {
+                errorMessage = "Duplicate entry: This user already has this card in their wishlist";
+            } else if (error.message.includes("ORA-01400")) {
+                errorMessage = "Required fields missing: UserID and CardID cannot be null";
+            } else if (error.message.includes("ORA-02291")) {
+                // This shouldn't happen with our pre-checks, but just in case
+                errorMessage = "Foreign key violation: UserID or CardID does not exist";
             }
-            return false;
+            
+            return { 
+                success: false, 
+                error: errorMessage 
+            };
         }
     });
 }
@@ -186,10 +243,18 @@ async function projectionAppUser(columns) {
     return await withOracleDB(async (connection) => {
         const query = `SELECT ${columns.join(', ')} FROM AppUser`;
         const result = await connection.execute(query);
-        return result.rows; // returns an array of arrays, exactly what frontend expects
+        return {
+            success: true,
+            data: result.rows,
+            message: "Projection completed successfully"
+        };
     }).catch((err) => {
         console.error('Error fetching projection:', err);
-        return [];
+        return { 
+            success: false, 
+            error: "Error fetching projected data: " + err.message,
+            data: [] 
+        };
     });
 }
 
@@ -207,13 +272,21 @@ async function fetchUserCardCount() {
             GROUP BY u.userID, u.username
             ORDER BY numOwned DESC, u.userID
         `);
-        return result.rows; // returns array of arrays for frontend
+        
+        return {
+            success: true,
+            data: result.rows,
+            message: "User card count retrieved successfully"
+        };
     }).catch((err) => {
         console.error('Error fetching user card count:', err);
-        return [];
+        return { 
+            success: false, 
+            data: [],
+            error: "Error fetching user card count: " + err.message
+        };
     });
 }
-
 async function fetchHasCollection() {
     return await withOracleDB(async (connection) => {
         const result = await connection.execute(`

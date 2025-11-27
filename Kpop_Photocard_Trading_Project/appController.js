@@ -26,7 +26,7 @@ router.get('/fetch-appuser', async (req, res) => {
         res.json({ data });
     } catch (err) {
         console.error(err);
-        res.status(500).json({ data: [] });
+        res.status(500).json({ data: [], message: "Internal error fetching AppUser." });
     }
 });
 
@@ -34,9 +34,9 @@ router.get('/fetch-appuser', async (req, res) => {
 router.post('/initiate-appuser', async (req, res) => {
     const created = await appService.resetAppUserTableAndWishList();
     if (created) {
-        res.json({ success: true });
+        res.json({ success: true, message: "AppUser table reset successfully." });
     } else {
-        res.status(500).json({ success: false });
+        res.status(500).json({ success: false, message: "Failed to reset AppUser table." });
     }
 });
 
@@ -44,14 +44,28 @@ router.post('/initiate-appuser', async (req, res) => {
 router.post("/insert-appuser", async (req, res) => {
     const { userID, username, email, address } = req.body;
 
-    const insertResult = await appService.insertAppUser(userID, username, email, address);
-
-    if (insertResult) {
-        res.json({ success: true });
-    } else {
-        res.status(500).json({ success: false });
+    try {
+        const result = await appService.insertAppUser(userID, username, email, address);
+        if (result.success) {
+            res.json({ 
+                success: true, 
+                message: result.message || "Successfully inserted new user!" 
+            });
+        } else {
+            res.status(400).json({ 
+                success: false, 
+                message: result.error || "Failed to insert user" 
+            });
+        }
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ 
+            success: false, 
+            message: "Unknown error inserting AppUser." 
+        });
     }
 });
+
 
 /**
  * Insert into HasWishList.
@@ -62,18 +76,26 @@ router.post("/insert-appuser", async (req, res) => {
 router.post("/insertWishlist", async (req, res) => {
     const { userID, cardID, preferenceRanking } = req.body;
 
-    const result = await appService.insertHasWishList(
-        userID,
-        cardID,
-        preferenceRanking
-    );
+    try {
+        const result = await appService.insertHasWishList(userID, cardID, preferenceRanking);
 
-    if (result) {
-        return res.json({ success: true });
-    } else {
+        if (result.success) {
+            return res.json({ 
+                success: true, 
+                message: result.message || "Successfully inserted into HasWishList!" 
+            });
+        }
+
         return res.status(400).json({
             success: false,
-            message: "Insert failed: The userID or the cardID does NOT exist in AppUser."
+            message: result.error || "Failed to insert into wishlist"
+        });
+
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({
+            success: false,
+            message: "Unknown error inserting into HasWishList."
         });
     }
 });
@@ -84,7 +106,7 @@ router.get('/fetch-haswishlist', async (req, res) => {
         res.json({ data });
     } catch (err) {
         console.error(err);
-        res.status(500).json({ data: [] });
+        res.status(500).json({ data: [], message: "Error fetching HasWishList." });
     }
 });
 
@@ -94,15 +116,35 @@ router.post('/project-appuser', async (req, res) => {
     const { columns } = req.body;
 
     if (!Array.isArray(columns) || columns.length === 0) {
-        return res.status(400).json({ error: 'No columns provided for projection' });
+        return res.status(400).json({
+            success: false,
+            message: "Please select at least one attribute to project."
+        });
     }
 
     try {
-        const data = await appService.projectionAppUser(columns);
-        res.json({ data });
+        const result = await appService.projectionAppUser(columns);
+
+        if (result.success) {
+            return res.json({
+                success: true,
+                message: result.message || "Projection completed successfully.",
+                data: result.data || []
+            });
+        } else {
+            return res.status(400).json({
+                success: false,
+                message: result.error || "Error fetching projected data.",
+                data: []
+            });
+        }
+
     } catch (err) {
         console.error(err);
-        res.status(500).json({ error: 'Error fetching projected data' });
+        res.status(500).json({ 
+            success: false, 
+            message: "Error fetching projected data." 
+        });
     }
 });
 
@@ -110,21 +152,56 @@ router.post('/project-appuser', async (req, res) => {
 // Aggregation with GROUP BY: number of cards per user
 router.get('/user-card-count', async (req, res) => {
     try {
-        const data = await appService.fetchUserCardCount(); 
-        res.json({ data });
+        const result = await appService.fetchUserCardCount();
+
+        if (result.success) {
+            if (!result.data || result.data.length === 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "The table doesn't contain any user data.",
+                    data: []
+                });
+            }
+
+            return res.json({
+                success: true,
+                message: result.message || "Aggregated user card count retrieved successfully.",
+                data: result.data
+            });
+        } else {
+            return res.status(500).json({
+                success: false,
+                message: result.error || "Error fetching aggregation.",
+                data: []
+            });
+        }
+
     } catch (err) {
         console.error(err);
-        res.status(500).json({ data: [] });
+        res.status(500).json({ 
+            success: false,
+            message: "Unexpected error fetching aggregation.",
+            data: [] 
+        });
     }
 });
 
+
+
 router.get('/fetch-hascollection', async (req, res) => {
     try {
-        const data = await appService.fetchHasCollection();
-        res.json({ data });
+        const result = await appService.fetchHasCollection();
+        if (result.success) {
+            res.json({ data: result.data });
+        } else {
+            res.status(500).json({ 
+                data: [], 
+                message: result.error || "Error fetching HasCollection." 
+            });
+        }
     } catch (err) {
         console.error(err);
-        res.status(500).json({ data: [] });
+        res.status(500).json({ data: [], message: "Error fetching HasCollection." });
     }
 });
 

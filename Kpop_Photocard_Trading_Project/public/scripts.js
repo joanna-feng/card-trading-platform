@@ -14,6 +14,23 @@
 
 
 // This function checks the database connection and updates its status on the frontend.
+async function handleFetch(response) {
+    let result;
+    try {
+        result = await response.json();
+    } catch (err) {
+        return { success: false, message: "Invalid server response." };
+    }
+
+    // Always return backend message
+    return {
+        success: result.success ?? response.ok,
+        message: result.message || "Operation failed.",
+        data: result.data || []
+    };
+}
+
+
 async function checkDbConnection() {
     const statusElem = document.getElementById('dbStatus');
     const loadingGifElem = document.getElementById('loadingGif');
@@ -40,39 +57,37 @@ async function checkDbConnection() {
 async function fetchAndDisplayUsers() {
     const tableElement = document.getElementById('appUserTable');
     const tableBody = tableElement.querySelector('tbody');
-    
-    const response = await fetch('/fetch-appuser', { method: 'GET' });
-    const responseData = await response.json();
-    const users = responseData.data || [];
-    
-    // Clear existing rows
-    if (tableBody) {
+
+    try {
+        const response = await fetch('/fetch-appuser');
+        const result = await handleFetch(response);
+
         tableBody.innerHTML = '';
-    }
-    
-    // Populate table
-    users.forEach(user => {
-    
-        const row = tableBody.insertRow();
-        user.forEach((field, index) => {
-            const cell = row.insertCell(index);
-            cell.textContent = field;
+        const users = result.data || [];
+        users.forEach(user => {
+            const row = tableBody.insertRow();
+            user.forEach((field, index) => {
+                const cell = row.insertCell(index);
+                cell.textContent = field;
+            });
         });
-    });
+    } catch (err) {
+        console.error(err);
+    }
 }
 
 // This function resets or initializes the app user table.
 async function resetAppUserTable() {
-    const response = await fetch('/initiate-appuser', { method: 'POST' });
-
-    const result = await response.json();
     const msgElem = document.getElementById('resetResultMsg');
+    try {
+        const response = await fetch('/initiate-appuser', { method: 'POST' });
+        const result = await handleFetch(response);
 
-    if (result.success) {
-        msgElem.textContent = 'AppUser table reset successfully!';
-        fetchTableData(); // this refreshes both AppUser and HasWishList tables
-    } else {
-        msgElem.textContent = 'Error resetting AppUser table!';
+        msgElem.textContent = result.message || "Operation completed.";
+        fetchTableData();
+    } catch (err) {
+        msgElem.textContent = "Error resetting AppUser table!";
+        console.error(err);
     }
 }
 
@@ -86,52 +101,66 @@ async function insertAppUser(event) {
     const emailValue = document.getElementById('insertEmail').value;
     const addressValue = document.getElementById('insertAddress').value;
 
-    const response = await fetch('/insert-appuser', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            userID: userIDValue,
-            username: usernameValue,
-            email: emailValue,
-            address: addressValue
-        })
-    });
-
-    const responseData = await response.json();
     const messageElement = document.getElementById('insertAppUserMsg');
 
-    if (responseData.success) {
-        messageElement.textContent = "User inserted successfully!";
-        fetchAndDisplayUsers();
-    } else {
-        messageElement.textContent = "Error inserting user!";
+    try {
+        const response = await fetch('/insert-appuser', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                userID: userIDValue,
+                username: usernameValue,
+                email: emailValue,
+                address: addressValue
+            })
+        });
+
+        const result = await handleFetch(response);
+
+        if (result.success) {
+            messageElement.textContent = result.message;
+            messageElement.style.color = "green";
+            fetchAndDisplayUsers();
+        } else {
+            messageElement.textContent = result.message;
+            messageElement.style.color = "red";
+        }
+    } catch (err) {
+        messageElement.textContent = "Network error: Unable to connect to server";
+        messageElement.style.color = "red";
+        console.error(err);
     }
 }
 
+
 async function insertHasWishList(event) {
     event.preventDefault();
-
-    const userID = Number(document.getElementById("insertWishUserID").value);
-    const cardID = Number(document.getElementById("insertWishCardID").value);
-    const prefRank = Number(document.getElementById("insertWishPrefRank").value)
-    
-    const response = await fetch("/insertWishlist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userID, cardID, preferenceRanking: prefRank })
-    });
-
-    const result = await response.json();
     const msg = document.getElementById("insertHasWishMsg");
 
-    if (result.success) {
-        msg.textContent = "Insert successful!";
-        msg.style.color = "green";
-    } else {
-        msg.textContent = result.message || "Insert failed.";
+    const payload = {
+        userID: Number(document.getElementById("insertWishUserID").value),
+        cardID: Number(document.getElementById("insertWishCardID").value),
+        preferenceRanking: Number(document.getElementById("insertWishPrefRank").value)
+    };
+
+    try {
+        const response = await fetch("/insertWishlist", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+
+        const result = await handleFetch(response);
+        msg.textContent = result.message;
+        msg.style.color = result.success ? "green" : "red";
+
+        if (result.success) fetchAndDisplayWishList();
+    } catch (err) {
+        msg.textContent = "Unknown error inserting wishlist.";
         msg.style.color = "red";
+        console.error(err);
     }
 }
 
@@ -139,19 +168,22 @@ async function fetchAndDisplayWishList() {
     const tableElement = document.getElementById('wishListTable');
     const tableBody = tableElement.querySelector('tbody');
 
-    const response = await fetch('/fetch-haswishlist', { method: 'GET' });
-    const responseData = await response.json();
-    const rows = responseData.data || [];
+    try {
+        const response = await fetch('/fetch-haswishlist');
+        const result = await handleFetch(response);
 
-    tableBody.innerHTML = '';
-
-    rows.forEach(row => {
-        const tr = tableBody.insertRow();
-        row.forEach((field, index) => {
-            const cell = tr.insertCell(index);
-            cell.textContent = field;
+        tableBody.innerHTML = '';
+        const rows = result.data || [];
+        rows.forEach(row => {
+            const tr = tableBody.insertRow();
+            row.forEach((field, index) => {
+                const td = tr.insertCell(index);
+                td.textContent = field;
+            });
         });
-    });
+    } catch (err) {
+        console.error(err);
+    }
 }
 
 
@@ -208,37 +240,42 @@ function createTable(columns, rows, title, containerId) {
 
 // Project selected columns from AppUser
 async function projectAppUser() {
-    clearTable('projectionTablesContainer'); // clear previous projection
+    clearTable('projectionTablesContainer');
+    const msgElem = document.getElementById('projectMsg');
 
-    // Get selected checkboxes
     const checkboxes = document.querySelectorAll('#appUserProjectionForm input[type="checkbox"]:checked');
     const columns = Array.from(checkboxes).map(cb => cb.name);
 
     if (columns.length === 0) {
-        alert('Please select at least one column!');
+        msgElem.textContent = 'Please select at least one column!';
+        msgElem.style.color = "red";
         return;
     }
 
     try {
-        // Fetch projected data from backend
         const response = await fetch('/project-appuser', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ columns })
         });
 
-        const { data } = await response.json();
+        const result = await handleFetch(response);
 
-        // Convert column names to objects for createTable
-        const metaData = columns.map(col => ({ name: col }));
-
-        // Render the projected table
-        createTable(metaData, data, 'AppUser Projection', 'projectionTablesContainer');
+        if (result.success) {
+            msgElem.textContent = result.message;
+            msgElem.style.color = "green";
+            
+            const metaData = columns.map(col => ({ name: col }));
+            createTable(metaData, result.data, 'AppUser Projection', 'projectionTablesContainer');
+        } else {
+            msgElem.textContent = result.message;
+            msgElem.style.color = "red";
+        }
 
     } catch (err) {
+        msgElem.textContent = 'Error fetching projected data. The table may be invalid.';
+        msgElem.style.color = "red";
         console.error('Error fetching projected data:', err);
-        const msgElem = document.getElementById('projectMsg');
-        if (msgElem) msgElem.textContent = 'Error fetching projected data. Check console.';
     }
 }
 
@@ -258,6 +295,9 @@ window.onload = function () {
     if (insertAppUserForm) {
         insertAppUserForm.addEventListener("submit", insertAppUser);
     }
+
+    const insertHasWishForm = document.getElementById("insertHasWishForm");
+    if (insertHasWishForm) insertHasWishForm.addEventListener("submit", insertHasWishList);
 };
 
 

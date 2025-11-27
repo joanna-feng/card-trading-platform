@@ -4,6 +4,22 @@
  * e.g., displaying number of cards owned per user.
  */
 
+// Use the same handleFetch function from scripts.js to maintain consistency
+async function handleFetch(response) {
+    let result;
+    try {
+        result = await response.json();
+    } catch (err) {
+        return { success: false, message: "Invalid server response." };
+    }
+
+    return {
+        success: result.success ?? response.ok,
+        message: result.message || "Operation failed.",
+        data: result.data || []
+    };
+}
+
 // ------------------------------------------------------
 // Clear container
 function clearTable(containerId) {
@@ -56,27 +72,48 @@ function createTable(columns, rows, title, containerId) {
 
 // ------------------------------------------------------
 // Fetch & Display Aggregation Result (Cards owned per user)
+// ------------------------------------------------------
+// Fetch & Display Aggregation Result (Cards owned per user)
 async function fetchAndDisplayUserCardCount() {
     const containerId = 'userCardCountContainer';
     clearTable(containerId);
 
     try {
         const response = await fetch('/user-card-count');
-        const responseData = await response.json();
-        const rows = responseData.data || [];
+        const result = await handleFetch(response);
 
-        const columns = [
-            { name: 'User ID' },
-            { name: 'Username' },
-            { name: 'Number of Cards' }
-        ];
-
-        createTable(columns, rows, 'User Card Count', containerId);
+        if (result.success) {
+            const columns = [
+                { name: 'User ID' },
+                { name: 'Username' },
+                { name: 'Number of Cards' }
+            ];
+            createTable(columns, result.data, 'User Card Count', containerId);
+            
+            // Display success message on the webpage
+            const container = document.getElementById(containerId);
+            if (container) {
+                const successMsg = document.createElement('div');
+                successMsg.textContent = result.message;
+                successMsg.style.color = 'green';
+                successMsg.style.padding = '10px';
+                successMsg.style.marginBottom = '10px';
+                container.prepend(successMsg); // Add message before the table
+            }
+        } else {
+            // Display the backend error message
+            const container = document.getElementById(containerId);
+            if (container) {
+                container.innerHTML = `<div class="error-message" style="color: red; padding: 10px;">${result.message}</div>`;
+            }
+        }
 
     } catch (err) {
         console.error('Error fetching user card count:', err);
         const container = document.getElementById(containerId);
-        if (container) container.textContent = 'Error fetching user card count.';
+        if (container) {
+            container.innerHTML = '<div style="color: red;">Network error fetching user card count.</div>';
+        }
     }
 }
 
