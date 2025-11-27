@@ -74,55 +74,105 @@ async function updateAppUser(event) {
     }
 }
 
-// Search Posts with AskForCardID + OfferCardID (no more groupName/memberName)
+// Selection: up to 3 conditions with AND / OR
 async function searchPosts(event) {
     event.preventDefault();
 
-    const region   = document.getElementById('filterRegion').value || null;
-    const status   = document.getElementById('filterStatus').value || null;
-    const userID   = document.getElementById('filterUserID').value || null;
-    const fromDate = document.getElementById('filterFromDate').value || null;
-    const toDate   = document.getElementById('filterToDate').value || null;
+    const rows = document.querySelectorAll(".cond-row");
 
-    const response = await fetch('/search-posts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ region, status, userID, fromDate, toDate })
+    const conditions = [];
+
+    rows.forEach((row, index) => {
+        const attrSelect = row.querySelector(".attr");
+        const valInput   = row.querySelector(".val");
+
+        const attr = attrSelect ? attrSelect.value : "";
+        const value = valInput ? valInput.value.trim() : "";
+
+        if (!attr || !value) {
+            return;
+        }
+
+        let connector = null;
+        if (index > 0) {
+            const logicSelect = row.querySelector(".logic");
+            connector = logicSelect ? logicSelect.value : "AND";
+        }
+
+        conditions.push({ connector, attr, value });
+    });
+
+    const response = await fetch("/search-posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ conditions })
     });
 
     const data = await response.json();
-    const tableBody = document.querySelector('#postsTable tbody');
-    tableBody.innerHTML = '';
+    const tbody = document.querySelector("#postsTable tbody");
+    tbody.innerHTML = "";
+
+    if (!data.success) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 7;
+        td.textContent = data.error || "Search failed.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+    }
 
     data.rows.forEach(row => {
-        const tr = document.createElement('tr');
+        const tr = document.createElement("tr");
+        const [postID, statusTxt, dateTime, userID, region, offer, ask] = row;
 
-        // row: [postID, status, dateTime, userID, region, askCardID, offerCardID]
-        const [
-            postID, statusTxt, dateTime, uid,
-            regionTxt, offerCardID, askCardID
-        ] = row;
+        const dateOnly =
+            dateTime && typeof dateTime === "string"
+                ? dateTime.split("T")[0]
+                : "";
 
-        const dateOnly = dateTime ? dateTime.split("T")[0] : "";
-
-        const columns = [
-            postID,
-            statusTxt,
-            dateOnly,
-            uid,
-            regionTxt,
-            offerCardID ?? "",
-            askCardID ?? ""
-        ];
-
-        columns.forEach(col => {
-            const td = document.createElement('td');
-            td.textContent = col;
+        [postID, statusTxt, dateOnly, userID, region, offer, ask].forEach(col => {
+            const td = document.createElement("td");
+            td.textContent = col ?? "";
             tr.appendChild(td);
         });
 
-        tableBody.appendChild(tr);
+        tbody.appendChild(tr);
     });
+}
+
+// helper
+function addNewConditionRow() {
+    const container = document.getElementById("extraConds");
+    if (!container) return;
+
+    if (container.children.length >= 2) {
+        return;
+    }
+
+    const row = document.createElement("div");
+    row.className = "cond-row";
+    row.style.marginTop = "6px";
+
+    row.innerHTML = `
+        <select class="logic">
+            <option value="AND">AND</option>
+            <option value="OR">OR</option>
+        </select>
+
+        <select class="attr">
+            <option value=""></option>
+            <option value="region">Region</option>
+            <option value="status">Status</option>
+            <option value="userID">User ID</option>
+            <option value="postDate">Post Date</option>
+        </select>
+
+        <span>=</span>
+        <input type="text" class="val">
+    `;
+
+    container.appendChild(row);
 }
 
 // Q9
@@ -186,5 +236,6 @@ window.onload = function() {
             .addEventListener("click", loadRegionActivity);
     document.getElementById("btnTwiceCollectors")
             .addEventListener("click", loadTwiceCollectors);
+    document.getElementById("addCondBtn").addEventListener("click", addNewConditionRow);
 };
 

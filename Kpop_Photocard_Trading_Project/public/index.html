@@ -37,59 +37,51 @@
 
     <br><hr><br> <!-- ========================================================================= -->
 
-    <h2>Search Posts</h2>
-    <form id="searchPostsForm">
-        <label>
-            Region:
-            <input type="text" id="filterRegion">
-        </label>
-        <br><br>
-    
-        <label>
-            Status:
-            <input type="text" id="filterStatus">
-        </label>
-        <br><br>
-    
-        <label>
-            User ID:
-            <input type="number" id="filterUserID">
-        </label>
-        <br><br>
-    
-        <label>
-            From Date:
-            <input type="date" id="filterFromDate">
-        </label>
-        <br><br>
-    
-        <label>
-            To Date:
-            <input type="date" id="filterToDate">
-        </label>
-        <br><br>
-    
-        <button type="submit">Search</button>
-    </form>
-    
-    <br>
-    
-    <table id="postsTable" border="1">
-        <thead>
-            <tr>
-                <th>PostID</th>
-                <th>Status</th>
-                <th>Date</th>
-                <th>UserID</th>
-                <th>Region</th>
-                <th>Offer CardID</th>
-                <th>Ask For CardID</th>
-            </tr>
-        </thead>
-        <tbody></tbody>
-    </table>
+    <h2>Search Posts (Selection)</h2>
 
-    <hr>
+<form id="searchPostsForm">
+
+    <div class="cond-row">
+        <span>Filter condition</span>
+
+        <select class="attr">
+            <option value=""></option>
+            <option value="region">Region</option>
+            <option value="status">Status</option>
+            <option value="userID">User ID</option>
+            <option value="postDate">Post Date</option>
+        </select>
+
+        <span>=</span>
+        <input type="text" class="val">
+
+        <button type="button" id="addCondBtn">+</button>
+    </div>
+
+    <div id="extraConds"></div>
+
+    <br>
+    <button type="submit">Search</button>
+</form>
+
+<br>
+
+<table id="postsTable" border="1">
+    <thead>
+        <tr>
+            <th>PostID</th>
+            <th>Status</th>
+            <th>Date</th>
+            <th>UserID</th>
+            <th>Region</th>
+            <th>Offer</th>
+            <th>Ask</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<br><hr><br> <!-- ========================================================================= -->
 
     <h2>Active Regions (Query 9)</h2>
     <p style="font-style: italic; color: #444; margin-top: -10px;">
@@ -107,7 +99,7 @@
     <tbody></tbody>
 </table>
 
-<hr>
+<br><hr><br> <!-- ========================================================================= -->
 
 <h2>Users Who Own All TWICE Cards (Query 10)</h2>
 <button id="btnTwiceCollectors" type="button">Show TWICE Collectors</button>
@@ -122,6 +114,7 @@
     <tbody></tbody>
 </table>
 
+<br><hr><br> <!-- ========================================================================= -->
     <!-- ===================================================================================== -->
     <!-- External JavaScript file that contains the functionality/logic for the operations above. -->
     <script src="scripts.js"></script>

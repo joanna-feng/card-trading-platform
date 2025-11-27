@@ -123,14 +123,15 @@ async function updateAppUser(userID, username, email, address) {
     });
 }
 
-// Query 4: flexible search on posts + show offer / ask cards
-async function searchPosts(filters) {
+// Query 4: flexible selection on posts with AND/OR conditions
+async function searchPosts(payload) {
     return await withOracleDB(async (connection) => {
-        const sql = `
+
+        const baseSql = `
             SELECT
                 p.postID,
                 p.status,
-                TRUNC(p.dateTime) AS postDate, 
+                TRUNC(p.dateTime) AS postDate,
                 p.userID,
                 p.region,
                 ot.cardID AS offerCardID,
@@ -138,26 +139,57 @@ async function searchPosts(filters) {
             FROM CreatesPostAndListsIn p
                  JOIN OfferToTradeOn ot ON p.postID = ot.postID
                  JOIN AskFor        af ON p.postID = af.postID
-            WHERE (:region IS NULL OR UPPER(p.region) = UPPER(:region))
-              AND (:status IS NULL OR UPPER(p.status) = UPPER(:status))
-              AND (:userID IS NULL OR p.userID = :userID)
-              AND (:fromDate IS NULL
-                   OR TRUNC(p.dateTime) >= TO_DATE(:fromDate, 'YYYY-MM-DD'))
-              AND (:toDate   IS NULL
-                   OR TRUNC(p.dateTime) <= TO_DATE(:toDate,   'YYYY-MM-DD'))
+            WHERE 1 = 1
+        `;
+
+        const conditions = payload.conditions || [];
+
+        let whereSql = "";
+        const binds = {};
+        let bindIndex = 0;
+
+        for (let i = 0; i < conditions.length; i++) {
+            const cond = conditions[i];
+            if (!cond || !cond.attr || !cond.value) continue;
+
+            const connector = (i === 0)
+                ? " AND "
+                : ` ${ (cond.connector === "OR") ? "OR" : "AND" } `;
+
+            const bindName = `v${bindIndex++}`;
+            let expr;
+
+            switch (cond.attr) {
+                case "region":
+                    expr = `UPPER(p.region) = UPPER(:${bindName})`;
+                    break;
+                case "status":
+                    expr = `UPPER(p.status) = UPPER(:${bindName})`;
+                    break;
+                case "userID":
+                    expr = `p.userID = :${bindName}`;
+                    break;
+                case "postDate":
+                    expr = `TRUNC(p.dateTime) = TO_DATE(:${bindName}, 'YYYY-MM-DD')`;
+                    break;
+                default:
+                    continue;
+            }
+
+            binds[bindName] = cond.value;
+            whereSql += connector + expr;
+        }
+
+        const finalSql = baseSql + whereSql + `
             ORDER BY postDate DESC, p.postID
         `;
 
-        const binds = {
-            region:  filters.region  || null,
-            status:  filters.status  || null,
-            userID:  filters.userID  || null,
-            fromDate: filters.fromDate || null,
-            toDate:   filters.toDate   || null,
-        };
+        const result = await connection.execute(
+            finalSql,
+            binds,
+            { outFormat: oracledb.OUT_FORMAT_ARRAY }
+        );
 
-        const options = { outFormat: oracledb.OUT_FORMAT_ARRAY };
-        const result = await connection.execute(sql, binds, options);
         return result;
     });
 }
