@@ -45,26 +45,32 @@ async function updateAppUser(event) {
     const email = document.getElementById('updateEmail').value;
     const address = document.getElementById('updateAddress').value;
 
-    const response = await fetch('/update-user', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            userID,
-            username,
-            email,
-            address
-        })
-    });
-
-    const data = await response.json();
     const msg = document.getElementById('updateUserResultMsg');
+    msg.textContent = '';   
 
-    if (data.success) {
-        msg.textContent = "User updated successfully!";
-    } else {
-        msg.textContent = "Error updating user.";
+    try {
+        const response = await fetch('/update-user', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ userID, username, email, address })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            msg.textContent = "User updated successfully!";
+        } else if (data.reason === 'NO_SUCH_USER') {
+            msg.textContent = "Error: this UserID does not exist.";
+        } else if (data.reason === 'EMAIL_TAKEN') {
+            msg.textContent = "Error: this email is already used by another user.";
+        } else {
+            msg.textContent = data.message || "Error updating user.";
+        }
+    } catch (err) {
+        console.error(err);
+        msg.textContent = "Network or server error when updating user.";
     }
 }
 

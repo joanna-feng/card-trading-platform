@@ -78,6 +78,31 @@ async function testOracleConnection() {
 
 async function updateAppUser(userID, username, email, address) {
     return await withOracleDB(async (connection) => {
+        const userCheck = await connection.execute(
+            `SELECT COUNT(*) AS CNT
+             FROM AppUser
+             WHERE userID = :userID`,
+            { userID },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        const userCount = userCheck.rows[0].CNT;
+        if (userCount === 0) {
+            return { success: false, reason: 'NO_SUCH_USER' };
+        }
+
+        const emailCheck = await connection.execute(
+            `SELECT COUNT(*) AS CNT
+             FROM AppUser
+             WHERE email = :email
+               AND userID <> :userID`,
+            { email, userID },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        const emailCount = emailCheck.rows[0].CNT;
+        if (emailCount > 0) {
+            return { success: false, reason: 'EMAIL_TAKEN' };
+        }
+
         const result = await connection.execute(
             `
             UPDATE AppUser
@@ -90,8 +115,12 @@ async function updateAppUser(userID, username, email, address) {
             { autoCommit: true }
         );
 
-        return result.rowsAffected > 0;
-    }).catch(() => false); 
+        if (result.rowsAffected && result.rowsAffected > 0) {
+            return { success: true };
+        } else {
+            return { success: false, reason: 'UNKNOWN' };
+        }
+    });
 }
 
 // Query 4: flexible search on posts + show offer / ask cards
