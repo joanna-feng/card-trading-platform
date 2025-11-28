@@ -243,8 +243,21 @@ async function projectAppUser() {
     clearTable('projectionTablesContainer');
     const msgElem = document.getElementById('projectMsg');
 
-    const checkboxes = document.querySelectorAll('#appUserProjectionForm input[type="checkbox"]:checked');
-    const columns = Array.from(checkboxes).map(cb => cb.name);
+    const tableSelect = document.getElementById('projectionTableSelect');
+    const colsContainer = document.getElementById('projectionColumnsContainer');
+
+    const tableName = tableSelect ? tableSelect.value : "";
+    if (!tableName) {
+        msgElem.textContent = 'Please choose a table.';
+        msgElem.style.color = "red";
+        return;
+    }
+
+    const checkboxes = colsContainer
+        ? colsContainer.querySelectorAll('input[type="checkbox"]:checked')
+        : [];
+
+    const columns = Array.from(checkboxes).map(cb => cb.value);
 
     if (columns.length === 0) {
         msgElem.textContent = 'Please select at least one column!';
@@ -256,7 +269,7 @@ async function projectAppUser() {
         const response = await fetch('/project-appuser', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ columns })
+            body: JSON.stringify({ tableName, columns })
         });
 
         const result = await handleFetch(response);
@@ -264,9 +277,9 @@ async function projectAppUser() {
         if (result.success) {
             msgElem.textContent = result.message;
             msgElem.style.color = "green";
-            
+
             const metaData = columns.map(col => ({ name: col }));
-            createTable(metaData, result.data, 'AppUser Projection', 'projectionTablesContainer');
+            createTable(metaData, result.data, `${tableName} Projection`, 'projectionTablesContainer');
         } else {
             msgElem.textContent = result.message;
             msgElem.style.color = "red";
@@ -278,6 +291,8 @@ async function projectAppUser() {
         console.error('Error fetching projected data:', err);
     }
 }
+
+
 
 //update AppUser table
 async function updateAppUser(event) {
@@ -685,13 +700,88 @@ async function fetchActiveTraders() {
     messageElement.style.color = 'green';
 }
 
+async function loadProjectionTables() {
+    const tableSelect = document.getElementById('projectionTableSelect');
+    if (!tableSelect) return;
+
+    try {
+        const response = await fetch('/schema/tables', { method: 'GET' });
+        const result = await response.json();
+
+        if (!result.success) {
+            console.error(result.message || "Failed to load tables.");
+            return;
+        }
+
+        tableSelect.innerHTML = '';
+
+        result.tables.forEach(tableName => {
+            const opt = document.createElement('option');
+            opt.value = tableName;
+            opt.textContent = tableName;
+            tableSelect.appendChild(opt);
+        });
+
+        if (result.tables.length > 0) {
+            await loadProjectionColumns();  
+        }
+
+        tableSelect.addEventListener('change', loadProjectionColumns);
+
+    } catch (err) {
+        console.error("Error loading tables:", err);
+    }
+}
+
+async function loadProjectionColumns() {
+    const tableSelect = document.getElementById('projectionTableSelect');
+    const container   = document.getElementById('projectionColumnsContainer');
+    if (!tableSelect || !container) return;
+
+    const tableName = tableSelect.value;
+    container.innerHTML = '';
+
+    if (!tableName) return;
+
+    try {
+        const response = await fetch(`/schema/columns?table=${encodeURIComponent(tableName)}`, {
+            method: 'GET'
+        });
+        const result = await response.json();
+
+        if (!result.success) {
+            console.error(result.message || "Failed to load columns.");
+            return;
+        }
+
+        result.columns.forEach(colName => {
+            const label = document.createElement('label');
+            label.style.marginRight = '12px';
+
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.name = colName;
+            cb.value = colName;
+
+            label.appendChild(cb);
+            label.appendChild(document.createTextNode(' ' + colName));
+
+            container.appendChild(label);
+        });
+
+    } catch (err) {
+        console.error("Error loading columns:", err);
+    }
+}
+
+
 // ---------------------------------------------------------------
 // Initializes the webpage functionalities.
 // Add or remove event listeners based on the desired functionalities.
 window.onload = function () {
     checkDbConnection();
     fetchTableData();
-
+    loadProjectionTables();
     document.getElementById("resetAppUserTable")
     .addEventListener("click", resetAppUserTable);
     document.getElementById("refreshPhotocards").addEventListener("click", fetchAndDisplayPhotocards); //3
@@ -722,7 +812,7 @@ window.onload = function () {
 function fetchTableData() {
     fetchAndDisplayUsers();
     fetchAndDisplayWishList();
-    fetchAndDisplayPhotocards()
+    fetchAndDisplayPhotocards();
 }
 
 

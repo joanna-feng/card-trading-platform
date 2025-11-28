@@ -196,22 +196,27 @@
 <!-- ===================== QUERY 5 — PROJECTION ============================ -->
 <!-- ======================================================================= -->
 
-<h2>Project Columns from AppUser (Query 5)</h2>
+<h2>Project Columns from a Table (Query 5)</h2>
 
 <form id="appUserProjectionForm">
-    <label><input type="checkbox" name="UserID"> UserID</label>
-    <label><input type="checkbox" name="Username"> Username</label>
-    <label><input type="checkbox" name="Email"> Email</label>
-    <label><input type="checkbox" name="Address"> Address</label>
+    <label for="projectionTableSelect">Choose a table:</label>
+    <select id="projectionTableSelect"></select>
+
     <br><br>
 
+    <div id="projectionColumnsContainer">
+        <!-- Column checkboxes will be loaded here dynamically -->
+    </div>
+
+    <br>
     <button type="button" onclick="projectAppUser()">Project</button>
 </form>
 
-<p id="projectMsg"></p>
+<p id="projectMsg"></p >
 <div id="projectionTablesContainer"></div>
 
 <br><hr><br>
+
 
 
 <!-- ======================================================================= -->

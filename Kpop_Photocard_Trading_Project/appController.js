@@ -113,17 +113,17 @@ router.get('/fetch-haswishlist', async (req, res) => {
 
 // Projection endpoint
 router.post('/project-appuser', async (req, res) => {
-    const { columns } = req.body;
+    const { tableName, columns } = req.body;
 
-    if (!Array.isArray(columns) || columns.length === 0) {
+    if (!tableName || !Array.isArray(columns) || columns.length === 0) {
         return res.status(400).json({
             success: false,
-            message: "Please select at least one attribute to project."
+            message: "Please choose a table and at least one attribute to project."
         });
     }
 
     try {
-        const result = await appService.projectionAppUser(columns);
+        const result = await appService.projectionAppUser(tableName, columns);
 
         if (result.success) {
             return res.json({
@@ -147,6 +147,7 @@ router.post('/project-appuser', async (req, res) => {
         });
     }
 });
+
 
 // ----------------------------------------------------------
 // Aggregation with GROUP BY: number of cards per user
@@ -328,6 +329,40 @@ router.get("/users/active-traders", async (req, res) => {
     const traders = await appService.fetchActiveTraders(minTrades);
     res.json({ data: traders });
 });
+
+router.get('/schema/tables', async (req, res) => {
+    try {
+        const tables = await appService.fetchSchemaTables();
+        res.json({ success: true, tables });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ success: false, tables: [], message: "Error fetching tables." });
+    }
+});
+
+router.get('/schema/columns', async (req, res) => {
+    const tableName = req.query.table;
+    if (!tableName) {
+        return res.status(400).json({
+            success: false,
+            columns: [],
+            message: "Table name is required."
+        });
+    }
+
+    try {
+        const columns = await appService.fetchTableColumns(tableName);
+        res.json({ success: true, columns });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({
+            success: false,
+            columns: [],
+            message: "Error fetching columns."
+        });
+    }
+});
+
 
 
 

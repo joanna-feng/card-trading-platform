@@ -239,10 +239,59 @@ async function resetAppUserTableAndWishList() {
 
 // 5. Projection
 // Fetch specific columns from AppUser table
-async function projectionAppUser(columns) {
+async function projectionAppUser(tableName, columns) {
     return await withOracleDB(async (connection) => {
-        const query = `SELECT ${columns.join(', ')} FROM AppUser`;
-        const result = await connection.execute(query);
+        if (!tableName || !Array.isArray(columns) || columns.length === 0) {
+            return {
+                success: false,
+                error: "Table name and at least one column are required.",
+                data: []
+            };
+        }
+
+        const upperTable = tableName.toUpperCase();
+
+        const tableCheck = await connection.execute(
+            `SELECT table_name 
+             FROM user_tables 
+             WHERE table_name = :t`,
+            { t: upperTable },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        if (tableCheck.rows.length === 0) {
+            return {
+                success: false,
+                error: "Invalid table name.",
+                data: []
+            };
+        }
+
+        const colResult = await connection.execute(
+            `SELECT column_name
+             FROM user_tab_columns
+             WHERE table_name = :t`,
+            { t: upperTable },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        const validCols = colResult.rows.map(r => r.COLUMN_NAME);
+
+        const selectedCols = columns
+            .map(c => String(c).toUpperCase())
+            .filter(c => validCols.includes(c));
+
+        if (selectedCols.length === 0) {
+            return {
+                success: false,
+                error: "Selected columns are not valid for this table.",
+                data: []
+            };
+        }
+
+        const sql = `SELECT ${selectedCols.join(', ')} FROM ${upperTable}`;
+        const result = await connection.execute(sql);
+
         return {
             success: true,
             data: result.rows,
@@ -257,6 +306,8 @@ async function projectionAppUser(columns) {
         };
     });
 }
+
+
 
 
 //----------------------------------------------------------
@@ -615,6 +666,47 @@ async function fetchActiveTraders(minTrades = 1) {
     });
 }
 
+// --- Schema helpers for Query 5 ---
+
+async function fetchSchemaTables() {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `SELECT table_name 
+             FROM user_tables
+             ORDER BY table_name`,
+            [],
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        return result.rows.map(r => r.TABLE_NAME);
+    }).catch((err) => {
+        console.error("Error fetching schema tables:", err);
+        return [];
+    });
+}
+
+async function fetchTableColumns(tableName) {
+    return await withOracleDB(async (connection) => {
+        if (!tableName || !/^[A-Za-z0-9_]+$/.test(tableName)) {
+            return [];
+        }
+
+        const result = await connection.execute(
+            `SELECT column_name
+             FROM user_tab_columns
+             WHERE table_name = :t
+             ORDER BY column_id`,
+            { t: tableName.toUpperCase() },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        return result.rows.map(r => r.COLUMN_NAME);
+    }).catch((err) => {
+        console.error("Error fetching table columns:", err);
+        return [];
+    });
+}
+
+
 module.exports = {
     testOracleConnection,
     fetchAppUser,
@@ -633,5 +725,7 @@ module.exports = {
     fetchPhotocards,
     deletePhotocard,
     fetchGroupsByType,
-    fetchActiveTraders       
+    fetchActiveTraders,
+    fetchSchemaTables,
+    fetchTableColumns 
 };
