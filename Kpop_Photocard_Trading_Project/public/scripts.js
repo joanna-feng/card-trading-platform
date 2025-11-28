@@ -499,6 +499,8 @@ async function loadTwiceCollectors() {
     });
 }
 
+// 3. DELETE
+// Fetch the Photocard table
 async function fetchAndDisplayPhotocards() {
     const tableBody = document.getElementById('photocardTable').querySelector('tbody');
     
@@ -550,6 +552,8 @@ async function deletePhotocardById(cardID) {
     }
 }
 
+// 6. JOIN
+// JOIN all three kinds of kpopgroups then filter out some of them using WHERE values
 async function fetchAndDisplayGroups() {
     const tableBody = document.getElementById('groupsTable').querySelector('tbody');
     const messageElement = document.getElementById('groupsResultMsg');
@@ -635,6 +639,8 @@ function showAllGroups() {
     fetchAndDisplayGroups();
 }
 
+// 8. Aggregation with HAVING
+// Find the most active traders by filtering users based on their number of pending trades
 async function fetchActiveTraders() {
     const minTradesInput = document.getElementById('minTrades').value;
     const tableBody = document.getElementById('activeTraderTable').querySelector('tbody');
@@ -684,19 +690,20 @@ window.onload = function () {
     checkDbConnection();
     fetchTableData();
 
-        document.getElementById("resetAppUserTable")
-        .addEventListener("click", resetAppUserTable);
-        document.getElementById("refreshPhotocards").addEventListener("click", fetchAndDisplayPhotocards);
-        document.getElementById("filterGroupsBtn").addEventListener("click", fetchAndDisplayGroups);
-        document.getElementById("showAllGroupsBtn").addEventListener("click", showAllGroups);
-        document.getElementById("fetchActiveTraders").addEventListener("click", fetchActiveTraders);
-        document.getElementById("updateAppUserForm").addEventListener("submit", updateAppUser);
-        document.getElementById("searchPostsForm").addEventListener("submit", searchPosts); 
-        document.getElementById("btnRegionActivity")
-                .addEventListener("click", loadRegionActivity);
-        document.getElementById("btnTwiceCollectors")
-                .addEventListener("click", loadTwiceCollectors);
-        document.getElementById("addCondBtn").addEventListener("click", addNewConditionRow);
+    document.getElementById("resetAppUserTable")
+    .addEventListener("click", resetAppUserTable);
+    document.getElementById("refreshPhotocards").addEventListener("click", fetchAndDisplayPhotocards); //3
+    document.getElementById("filterGroupsBtn").addEventListener("click", fetchAndDisplayGroups); //6
+    document.getElementById("showAllGroupsBtn").addEventListener("click", showAllGroups); //6
+    document.getElementById("fetchActiveTraders").addEventListener("click", fetchActiveTraders); //8
+    document.getElementById("updateAppUserForm").addEventListener("submit", updateAppUser);
+    document.getElementById("searchPostsForm").addEventListener("submit", searchPosts); 
+    document.getElementById("btnRegionActivity")
+            .addEventListener("click", loadRegionActivity);
+    document.getElementById("btnTwiceCollectors")
+            .addEventListener("click", loadTwiceCollectors);
+    document.getElementById("addCondBtn").addEventListener("click", addNewConditionRow);
+
     const insertAppUserForm = document.getElementById("insertAppUserForm");
     if (insertAppUserForm) {
         insertAppUserForm.addEventListener("submit", insertAppUser);
@@ -713,7 +720,7 @@ window.onload = function () {
 function fetchTableData() {
     fetchAndDisplayUsers();
     fetchAndDisplayWishList();
-    fetchAndDisplayPhotocards
+    fetchAndDisplayPhotocards()
 }
 
 

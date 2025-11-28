@@ -322,7 +322,7 @@ router.get("/groups/by-type", async (req, res) => {
 
 
 // 8. Aggregation with HAVING
-// Find the most active traders by filtering users based on their number of pending trades.
+// Find the most active traders by filtering users based on their number of pending trades
 router.get("/users/active-traders", async (req, res) => {
     const minTrades = parseInt(req.query.minTrades) || 1;
     const traders = await appService.fetchActiveTraders(minTrades);

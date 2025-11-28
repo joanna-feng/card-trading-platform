@@ -574,7 +574,7 @@ async function fetchGroupsByType(groupTypes = ['Female', 'Male', 'Mixed']) {
 }
 
 // 8. Aggregation with HAVING
-// Find the most active traders by filtering users based on their number of pending trades.
+// Find the most active traders by filtering users based on their number of pending trades
 async function fetchActiveTraders(minTrades = 1) {
     return await withOracleDB(async (connection) => {
         minTrades = Number(minTrades);
