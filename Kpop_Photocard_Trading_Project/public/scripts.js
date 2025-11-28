@@ -420,9 +420,9 @@ function addNewConditionRow() {
     const container = document.getElementById("extraConds");
     if (!container) return;
 
-    if (container.children.length >= 2) {
-        return;
-    }
+    // if (container.children.length >= 3) {
+    //     return;
+    // }
 
     const row = document.createElement("div");
     row.className = "cond-row";
