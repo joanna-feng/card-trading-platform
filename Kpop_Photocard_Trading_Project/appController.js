@@ -205,5 +205,118 @@ router.get('/fetch-hascollection', async (req, res) => {
     }
 });
 
+router.post('/update-user', async (req, res) => {
+    const { userID, username, email, address } = req.body;
+
+    try {
+        const result = await appService.updateAppUser(userID, username, email, address);
+
+        if (result.success) {
+            return res.json({ success: true });
+        }
+
+        if (result.reason === 'NO_SUCH_USER') {
+            return res.status(404).json({
+                success: false,
+                reason: 'NO_SUCH_USER',
+                message: 'UserID does not exist.'
+            });
+        }
+
+        if (result.reason === 'EMAIL_TAKEN') {
+            return res.status(400).json({
+                success: false,
+                reason: 'EMAIL_TAKEN',
+                message: 'Email is already used by another user.'
+            });
+        }
+
+        return res.status(500).json({
+            success: false,
+            reason: result.reason || 'UNKNOWN',
+            message: 'Failed to update user.'
+        });
+    } catch (err) {
+        console.error('Error in /update-user:', err);
+        return res.status(500).json({
+            success: false,
+            reason: 'SERVER_ERROR',
+            message: 'Internal server error.'
+        });
+    }
+});
+
+// Search posts
+router.post('/search-posts', async (req, res) => {
+    try {
+        const result = await appService.searchPosts(req.body);
+        res.json({ success: true, rows: result.rows });
+    } catch (err) {
+        console.error('Error in /search-posts:', err);
+        res.status(500).json({
+            success: false,
+            error: 'Search failed. Please try again later.'
+        });
+    }
+});
+
+// Query 9: Nested Aggregation + GROUP BY
+router.get('/analytics/region-posts', async (req, res) => {
+    try {
+        const result = await appService.nestedAggregationPosts();
+        res.json({ success: true, rows: result.rows });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ success: false, error: 'Failed to fetch region activity.' });
+    }
+});
+
+// Query 10: Division (users who own all TWICE cards)
+router.get('/analytics/twice-collectors', async (req, res) => {
+    try {
+        const result = await appService.usersWithAllTwiceCards();
+        res.json({ success: true, rows: result.rows });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ success: false, error: 'Failed to fetch TWICE collectors.' });
+    }
+});
+
+router.get('/photocards', async (req, res) => {
+    const photocards = await appService.fetchPhotocards();
+    res.json({ data: photocards });
+});
+
+router.post("/delete-photocard", async (req, res) => {
+    const { cardID } = req.body;
+    const deleteResult = await appService.deletePhotocard(cardID);
+    if (deleteResult) {
+        res.json({ success: true });
+    } else {
+        res.status(500).json({ success: false });
+    }
+});
+
+router.get("/groups/by-type", async (req, res) => {
+
+    const groupTypesParam = req.query.groupTypes;
+    
+    let groupTypes;
+    
+    if (groupTypesParam) {
+        groupTypes = groupTypesParam.split(',').map(type => type.trim());
+    }
+    
+    const groups = await appService.fetchGroupsByType(groupTypes);
+    res.json({ data: groups });
+});
+
+router.get("/users/active-traders", async (req, res) => {
+    const minTrades = parseInt(req.query.minTrades) || 3;
+    const traders = await appService.fetchActiveTraders(minTrades);
+    res.json({ data: traders });
+});
+
+
 
 module.exports = router;

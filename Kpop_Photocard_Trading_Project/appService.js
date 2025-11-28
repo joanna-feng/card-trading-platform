@@ -299,18 +299,317 @@ async function fetchHasCollection() {
     });
 }
 
+// Query 2: Update AppUser with optional updates
+async function updateAppUser(userID, username, email, address) {
+    return await withOracleDB(async (connection) => {
+
+        // 1. Check if user exists
+        const checkUser = await connection.execute(
+            `SELECT username, email, address 
+             FROM AppUser 
+             WHERE userID = :userID`,
+            { userID },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        if (checkUser.rows.length === 0) {
+            return { success: false, reason: "NO_SUCH_USER" };
+        }
+
+        const old = checkUser.rows[0];
+
+        // 2. Compute new values (blank = keep old value)
+        const newUsername = (username && username.trim() !== "") ? username : old.USERNAME;
+        const newEmail    = (email && email.trim() !== "") ? email : old.EMAIL;
+        const newAddress  = (address && address.trim() !== "") ? address : old.ADDRESS;
+
+        // 3. If email changed, ensure it's unique
+        if (newEmail !== old.EMAIL) {
+            const emailCheck = await connection.execute(
+                `SELECT COUNT(*) AS CNT
+                 FROM AppUser
+                 WHERE email = :email
+                   AND userID <> :userID`,
+                { email: newEmail, userID },
+                { outFormat: oracledb.OUT_FORMAT_OBJECT }
+            );
+
+            if (emailCheck.rows[0].CNT > 0) {
+                return { success: false, reason: "EMAIL_TAKEN" };
+            }
+        }
+
+        const result = await connection.execute(
+            `UPDATE AppUser
+             SET username = :username,
+                 email    = :email,
+                 address  = :address
+             WHERE userID = :userID`,
+            {
+                userID,
+                username: newUsername,
+                email: newEmail,
+                address: newAddress
+            },
+            { autoCommit: true }
+        );
+
+        return { success: true };
+    });
+}
+
+// Query 4: flexible selection on posts with AND/OR conditions
+async function searchPosts(payload) {
+    return await withOracleDB(async (connection) => {
+
+        const baseSql = `
+            SELECT
+                p.postID,
+                p.status,
+                TRUNC(p.dateTime) AS postDate,
+                p.userID,
+                p.region,
+                ot.cardID AS offerCardID,
+                af.cardID AS askForCardID
+            FROM CreatesPostAndListsIn p
+                 JOIN OfferToTradeOn ot ON p.postID = ot.postID
+                 JOIN AskFor        af ON p.postID = af.postID
+            WHERE 1 = 1
+        `;
+
+        const conditions = payload.conditions || [];
+
+        let whereSql = "";
+        const binds = {};
+        let bindIndex = 0;
+
+        for (let i = 0; i < conditions.length; i++) {
+            const cond = conditions[i];
+            if (!cond || !cond.attr || !cond.value) continue;
+
+            const connector = (i === 0)
+                ? " AND "
+                : ` ${ (cond.connector === "OR") ? "OR" : "AND" } `;
+
+            const bindName = `v${bindIndex++}`;
+            let expr;
+
+            switch (cond.attr) {
+                case "region":
+                    expr = `UPPER(p.region) = UPPER(:${bindName})`;
+                    break;
+                case "status":
+                    expr = `UPPER(p.status) = UPPER(:${bindName})`;
+                    break;
+                case "userID":
+                    expr = `p.userID = :${bindName}`;
+                    break;
+                case "postDate":
+                    expr = `TRUNC(p.dateTime) = TO_DATE(:${bindName}, 'YYYY-MM-DD')`;
+                    break;
+                default:
+                    continue;
+            }
+
+            binds[bindName] = cond.value;
+            whereSql += connector + expr;
+        }
+
+        const finalSql = baseSql + whereSql + `
+            ORDER BY postDate DESC, p.postID
+        `;
+
+        const result = await connection.execute(
+            finalSql,
+            binds,
+            { outFormat: oracledb.OUT_FORMAT_ARRAY }
+        );
+
+        return result;
+    });
+}
+
+// Query 9: Nested Aggregation + GROUP BY
+async function nestedAggregationPosts() {
+    return await withOracleDB(async (connection) => {
+        const sql = `
+            SELECT t.region,
+                   AVG(t.posts_per_user) AS avg_posts_per_user
+            FROM  (
+                      SELECT p.region,
+                             p.userID,
+                             COUNT(*) AS posts_per_user
+                      FROM   CreatesPostAndListsIn p
+                      GROUP BY p.region, p.userID
+                  ) t
+            GROUP BY t.region
+            HAVING AVG(t.posts_per_user) >
+                   (
+                       SELECT AVG(inner_t.posts_per_user)
+                       FROM   (
+                                  SELECT p2.userID,
+                                         COUNT(*) AS posts_per_user
+                                  FROM   CreatesPostAndListsIn p2
+                                  GROUP BY p2.userID
+                              ) inner_t
+                   )
+            ORDER BY avg_posts_per_user DESC
+        `;
+
+        const options = { outFormat: oracledb.OUT_FORMAT_ARRAY };
+        const result  = await connection.execute(sql, {}, options);
+        return result;
+    }).catch(() => ({ rows: [] }));
+}
+
+// Query 10: Division via MINUS
+async function usersWithAllTwiceCards() {
+    return await withOracleDB(async (connection) => {
+        const sql = `
+            SELECT u.userID, u.username
+            FROM   AppUser u
+            MINUS
+            SELECT DISTINCT u2.userID, u2.username
+            FROM   AppUser u2
+                   CROSS JOIN (
+                        SELECT DISTINCT pc.cardID
+                        FROM   Photocard       pc
+                               JOIN Features        f  ON f.cardID   = pc.cardID
+                               JOIN MemberBelongsTo mb ON mb.memberID = f.memberID
+                        WHERE  mb.groupName = 'TWICE'
+                   ) requiredCards
+                   LEFT JOIN HasCollection hc
+                          ON hc.userID = u2.userID
+                         AND hc.cardID = requiredCards.cardID
+            WHERE  hc.cardID IS NULL
+        `;
+
+        const options = { outFormat: oracledb.OUT_FORMAT_ARRAY };
+        const result  = await connection.execute(sql, {}, options);
+        return result;
+    }).catch(() => ({ rows: [] }));
+}
+
+async function fetchPhotocards() {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            'SELECT cardID, album, releaseDate FROM Photocard ORDER BY cardID',
+            [],
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        return result.rows;
+    }).catch(() => {
+        return [];
+    });
+}
+
+async function deletePhotocard(cardID){
+    return await withOracleDB(async (connection) => {
+        const deleteResult = await connection.execute(
+            'DELETE FROM Photocard WHERE cardID = :cardID',
+            [cardID],
+            {autoCommit:true}
+        );
+
+        const deleted = deleteResult.rowsAffected > 0;
+        
+        if (deleted) {
+            console.log(`DELETE PC: Successfully deleted photocard with ID ${cardID}`);
+        } else {
+            console.log(`DELETE PC: No card found with ID ${cardID}`);
+        }
+        return deleted;
+
+    }).catch((error) => {
+        console.error("DELETE PC: Failed", error);
+        return false;
+    });
+}
+
+async function fetchGroupsByType(groupTypes = ['Female', 'Male', 'Mixed']) {
+    return await withOracleDB(async (connection) => {
+        const typeMap = {
+            'Female': 'f',
+            'Male': 'm',
+            'Mixed': 'mx'
+        };
+        
+        const selectedTypes = groupTypes.filter(type => typeMap[type]);
+        const typesToQuery = selectedTypes.length > 0 ? selectedTypes : Object.keys(typeMap);
+        
+        const conditions = typesToQuery.map(type => `${typeMap[type]}.groupName IS NOT NULL`);
+        
+        const sql = `
+            SELECT 
+                k.groupName,
+                k.debutDate,
+                k.generation,
+                k.company,
+                CASE
+                    WHEN f.groupName IS NOT NULL THEN 'Female'
+                    WHEN m.groupName IS NOT NULL THEN 'Male'
+                    WHEN mx.groupName IS NOT NULL THEN 'Mixed'
+                    ELSE 'Unknown'
+                END as groupType
+            FROM KpopGroup k
+            LEFT JOIN FemaleGroup f ON k.groupName = f.groupName
+            LEFT JOIN MaleGroup m ON k.groupName = m.groupName
+            LEFT JOIN MixGroup mx ON k.groupName = mx.groupName
+            WHERE ${conditions.join(' OR ')}
+            ORDER BY k.debutDate
+        `;
+        
+        const result = await connection.execute(sql, [], { outFormat: oracledb.OUT_FORMAT_OBJECT });
+        return result.rows;
+    }).catch(() => {
+        return [];
+    });
+}
+
+async function fetchActiveTraders(minTrades = 1) {
+    return await withOracleDB(async (connection) => {
+        minTrades = Number(minTrades);
+
+        if (!Number.isInteger(minTrades) || minTrades < 1) {
+            console.warn(`Invalid minTrades: ${minTrades}, defaulting to 1`);
+            minTrades = 1;
+        }
+        const result = await connection.execute(
+            `SELECT u.userID, u.username, COUNT(*) AS trade_count
+            FROM AppUser u
+            JOIN ParticipateInTrade t 
+                ON u.userID = t.userID1 OR u.userID = t.userID2
+            WHERE t.status = 'pending'
+            GROUP BY u.userID, u.username
+            HAVING COUNT(*) >= :minTrades
+            ORDER BY COUNT(*) DESC`,
+            [minTrades],
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+        return result.rows;
+    }).catch((error) => {
+        console.error("FETCH ACTIVE TRADERS ERROR:", error.message);
+        return [];
+    });
+}
 
 module.exports = {
     testOracleConnection,
     fetchAppUser,
     initiateAppUser,  
-    // updateNameDemotable, 
-    // countDemotable,
     insertAppUser, // 1
     insertHasWishList,
     fetchHasWishList,
     resetAppUserTableAndWishList,
     fetchUserCardCount,
     projectionAppUser, // 5
-    fetchHasCollection
+    fetchHasCollection,
+    updateAppUser,
+    searchPosts,
+    nestedAggregationPosts,     
+    usersWithAllTwiceCards,
+    fetchPhotocards,
+    deletePhotocard,
+    fetchGroupsByType,
+    fetchActiveTraders       
 };

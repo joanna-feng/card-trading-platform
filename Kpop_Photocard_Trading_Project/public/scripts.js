@@ -279,7 +279,382 @@ async function projectAppUser() {
     }
 }
 
+//update AppUser table
+async function updateAppUser(event) {
+    event.preventDefault();
 
+    const userID = document.getElementById('updateUserID').value;
+    const username = document.getElementById('updateUsername').value;
+    const email = document.getElementById('updateEmail').value;
+    const address = document.getElementById('updateAddress').value;
+
+    const msg = document.getElementById('updateUserResultMsg');
+    msg.textContent = '';   
+
+    try {
+        const response = await fetch('/update-user', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ userID, username, email, address })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            msg.textContent = "User updated successfully!";
+        } else if (data.reason === 'NO_SUCH_USER') {
+            msg.textContent = "Error: this UserID does not exist.";
+        } else if (data.reason === 'EMAIL_TAKEN') {
+            msg.textContent = "Error: this email is already used by another user.";
+        } else {
+            msg.textContent = data.message || "Error updating user.";
+        }
+    } catch (err) {
+        console.error(err);
+        msg.textContent = "Network or server error when updating user.";
+    }
+}
+
+async function searchPosts(event) {
+    event.preventDefault();
+
+    const errorElem = document.getElementById("searchError");
+    const tbody = document.querySelector("#postsTable tbody");
+
+    errorElem.textContent = "";
+    tbody.innerHTML = "";
+
+    const rows = document.querySelectorAll(".cond-row");
+    const conditions = [];
+
+    rows.forEach((row, index) => {
+        const attrSelect = row.querySelector(".attr");
+        const valInput = row.querySelector(".val");
+
+        const attr = attrSelect ? attrSelect.value : "";
+        const value = valInput ? valInput.value.trim() : "";
+
+        if (!attr && !value) {
+            return;
+        }
+
+        if (!attr || !value) {
+            errorElem.textContent =
+                "Both attribute and value must be provided for a condition.";
+            throw new Error("Incomplete condition input");
+        }
+
+        if (attr === "region" || attr === "status") {
+            if (!/^[A-Za-z\s]+$/.test(value)) {
+                errorElem.textContent =
+                    "Region/Status should contain letters only.";
+                throw new Error("Invalid region/status");
+            }
+        }
+
+        if (attr === "userID") {
+            if (!/^\d+$/.test(value)) {
+                errorElem.textContent =
+                    "User ID must be an integer.";
+                throw new Error("Invalid userID");
+            }
+        }
+
+        if (attr === "postDate") {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+                errorElem.textContent =
+                    "Post Date must be in YYYY-MM-DD format.";
+                throw new Error("Invalid date");
+            }
+        }
+
+        let connector = null;
+        if (index > 0) {
+            const logicSelect = row.querySelector(".logic");
+            connector = logicSelect ? logicSelect.value : "AND";
+        }
+
+        conditions.push({ connector, attr, value });
+    });
+
+    try {
+        const response = await fetch("/search-posts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ conditions })
+        });
+
+        const data = await response.json();
+
+        if (!data.success) {
+            errorElem.textContent = data.error || "Search failed.";
+            return;
+        }
+
+        data.rows.forEach((row) => {
+            const tr = document.createElement("tr");
+            const [postID, statusTxt, dateTime, userID, region, offer, ask] = row;
+
+            const dateOnly =
+                dateTime && typeof dateTime === "string"
+                    ? dateTime.split("T")[0]
+                    : "";
+
+            [postID, statusTxt, dateOnly, userID, region, offer, ask].forEach((col) => {
+                const td = document.createElement("td");
+                td.textContent = col ?? "";
+                tr.appendChild(td);
+            });
+
+            tbody.appendChild(tr);
+        });
+    } catch (err) {
+        errorElem.textContent = "Search failed. Please try again later.";
+    }
+}
+
+// helper
+function addNewConditionRow() {
+    const container = document.getElementById("extraConds");
+    if (!container) return;
+
+    if (container.children.length >= 2) {
+        return;
+    }
+
+    const row = document.createElement("div");
+    row.className = "cond-row";
+    row.style.marginTop = "6px";
+
+    row.innerHTML = `
+        <select class="logic">
+            <option value="AND">AND</option>
+            <option value="OR">OR</option>
+        </select>
+
+        <select class="attr">
+            <option value=""></option>
+            <option value="region">Region</option>
+            <option value="status">Status</option>
+            <option value="userID">User ID</option>
+            <option value="postDate">Post Date</option>
+        </select>
+
+        <span>=</span>
+        <input type="text" class="val">
+    `;
+
+    container.appendChild(row);
+}
+
+// Q9
+async function loadRegionActivity() {
+    const tableBody = document.querySelector('#regionActivityTable tbody');
+    tableBody.innerHTML = '';
+
+    const response = await fetch('/analytics/region-posts', { method: 'GET' });
+    const data = await response.json();
+
+    data.rows.forEach(row => {
+        const [region, avgPosts] = row;   
+
+        const tr = document.createElement('tr');
+
+        const tdRegion = document.createElement('td');
+        tdRegion.textContent = region;
+        tr.appendChild(tdRegion);
+
+        const tdAvg = document.createElement('td');
+        tdAvg.textContent = avgPosts != null ? Number(avgPosts).toFixed(2) : '';
+        tr.appendChild(tdAvg);
+
+        tableBody.appendChild(tr);
+    });
+}
+
+// Q10
+async function loadTwiceCollectors() {
+    const tableBody = document.querySelector('#twiceCollectorsTable tbody');
+    tableBody.innerHTML = '';
+
+    const response = await fetch('/analytics/twice-collectors', { method: 'GET' });
+    const data = await response.json();
+
+    data.rows.forEach(row => {
+        const [userID, username] = row;   
+
+        const tr = document.createElement('tr');
+
+        const tdId = document.createElement('td');
+        tdId.textContent = userID;
+        tr.appendChild(tdId);
+
+        const tdName = document.createElement('td');
+        tdName.textContent = username;
+        tr.appendChild(tdName);
+
+        tableBody.appendChild(tr);
+    });
+}
+
+async function fetchAndDisplayPhotocards() {
+    const tableBody = document.getElementById('photocardTable').querySelector('tbody');
+    
+    const response = await fetch('/photocards', {
+        method: 'GET'
+    });
+    
+    const responseData = await response.json();
+    const photocards = responseData.data;
+
+    tableBody.innerHTML = '';
+    
+    photocards.forEach(card => {
+        const row = tableBody.insertRow();
+        row.insertCell(0).textContent = card.CARDID;
+        row.insertCell(1).textContent = card.ALBUM;
+        
+        const releaseDate = new Date(card.RELEASEDATE);
+        const formattedDate = releaseDate.toISOString().split('T')[0];
+        row.insertCell(2).textContent = formattedDate;
+
+        const deleteCell = row.insertCell(3);
+        const deleteBtn = document.createElement('button');
+        deleteBtn.textContent = 'Delete';
+        deleteBtn.onclick = () => deletePhotocardById(card.CARDID);
+        deleteCell.appendChild(deleteBtn);
+    });
+}
+
+async function deletePhotocardById(cardID) {
+    if (!confirm(`Are you sure you want to delete photocard ${cardID}?`)) {
+        return;
+    }
+    
+    const response = await fetch('/delete-photocard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cardID: cardID })
+    });
+    
+    const responseData = await response.json();
+    const messageElement = document.getElementById('deleteResultMsg');
+    
+    if (responseData.success) {
+        messageElement.textContent = "Photocard deleted successfully!";
+        fetchAndDisplayPhotocards();
+    } else {
+        messageElement.textContent = "Error deleting photocard!";
+    }
+}
+
+async function fetchAndDisplayGroups() {
+    const tableBody = document.getElementById('groupsTable').querySelector('tbody');
+    const messageElement = document.getElementById('groupsResultMsg');
+    
+    // Get selected group types from checkboxes
+    const selectedTypes = [];
+    
+    if (document.getElementById('femaleCheckbox').checked) {
+        selectedTypes.push('Female');
+    }
+    if (document.getElementById('maleCheckbox').checked) {
+        selectedTypes.push('Male');
+    }
+    if (document.getElementById('mixedCheckbox').checked) {
+        selectedTypes.push('Mixed');
+    }
+    
+    // If nothing selected, show message
+    if (selectedTypes.length === 0) {
+        messageElement.textContent = "Please select at least one group type.";
+        tableBody.innerHTML = '';
+        return;
+    }
+    
+    const queryString = selectedTypes.join(',');
+    
+    const response = await fetch(`/groups/by-type?groupTypes=${queryString}`, {
+        method: 'GET'
+    });
+    
+    const responseData = await response.json();
+    const groups = responseData.data;
+
+    tableBody.innerHTML = '';
+    
+    if (groups.length === 0) {
+        messageElement.textContent = "No groups found for selected types.";
+        return;
+    }
+    
+    groups.forEach(group => {
+        const row = tableBody.insertRow();
+        row.insertCell(0).textContent = group.GROUPNAME;
+        
+        const debutDate = new Date(group.DEBUTDATE);
+        const formattedDate = debutDate.toISOString().split('T')[0];
+        row.insertCell(1).textContent = formattedDate;
+        
+        row.insertCell(2).textContent = group.GENERATION;
+        row.insertCell(3).textContent = group.COMPANY;
+        row.insertCell(4).textContent = group.GROUPTYPE;
+    });
+    
+    messageElement.textContent = `Found ${groups.length} groups.`;
+}
+
+// Show all groups
+function showAllGroups() {
+    document.getElementById('femaleCheckbox').checked = true;
+    document.getElementById('maleCheckbox').checked = true;
+    document.getElementById('mixedCheckbox').checked = true;
+    fetchAndDisplayGroups();
+}
+
+async function fetchActiveTraders() {
+    const minTradesInput = document.getElementById('minTrades').value;
+    const tableBody = document.getElementById('activeTraderTable').querySelector('tbody');
+    const messageElement = document.getElementById('activeTraderMsg');
+    
+    // add errors catching
+    let minTrades = parseInt(minTradesInput);
+    if (isNaN(minTrades) || minTrades < 1 || !Number.isInteger(Number(minTradesInput))) {
+        messageElement.textContent = "Please enter a valid positive integer (minimum 1).";
+        messageElement.style.color = 'red';
+        tableBody.innerHTML = '';
+        return;
+    }
+
+    const response = await fetch(`/users/active-traders?minTrades=${minTrades}`, {
+        method: 'GET'
+    });
+    
+    const responseData = await response.json();
+    const traders = responseData.data;
+    
+    tableBody.innerHTML = '';
+    
+    // add more specific comments
+    if (traders.length === 0) {
+        messageElement.textContent = `No users found with ${minTrades} or more pending trades.`;
+        messageElement.style.color = 'orange';
+        return;
+    }
+    
+    traders.forEach(trader => {
+        const row = tableBody.insertRow();
+        row.insertCell(0).textContent = trader.USERID;
+        row.insertCell(1).textContent = trader.USERNAME;
+        row.insertCell(2).textContent = trader.TRADE_COUNT;
+    });
+    
+    // add more specific comments
+    messageElement.textContent = `Found ${traders.length} active trader(s) with ${minTrades}+ pending trades.`;
+    messageElement.style.color = 'green';
+}
 
 // ---------------------------------------------------------------
 // Initializes the webpage functionalities.
@@ -288,9 +663,19 @@ window.onload = function () {
     checkDbConnection();
     fetchTableData();
 
-    document.getElementById("resetAppUserTable")
+        document.getElementById("resetAppUserTable")
         .addEventListener("click", resetAppUserTable);
-
+        document.getElementById("refreshPhotocards").addEventListener("click", fetchAndDisplayPhotocards);
+        document.getElementById("filterGroupsBtn").addEventListener("click", fetchAndDisplayGroups);
+        document.getElementById("showAllGroupsBtn").addEventListener("click", showAllGroups);
+        document.getElementById("fetchActiveTraders").addEventListener("click", fetchActiveTraders);
+        document.getElementById("updateAppUserForm").addEventListener("submit", updateAppUser);
+        document.getElementById("searchPostsForm").addEventListener("submit", searchPosts); 
+        document.getElementById("btnRegionActivity")
+                .addEventListener("click", loadRegionActivity);
+        document.getElementById("btnTwiceCollectors")
+                .addEventListener("click", loadTwiceCollectors);
+        document.getElementById("addCondBtn").addEventListener("click", addNewConditionRow);
     const insertAppUserForm = document.getElementById("insertAppUserForm");
     if (insertAppUserForm) {
         insertAppUserForm.addEventListener("submit", insertAppUser);
@@ -301,11 +686,13 @@ window.onload = function () {
 };
 
 
+
 // General function to refresh the displayed table data. 
 // You can invoke this after any table-modifying operation to keep consistency.
 function fetchTableData() {
     fetchAndDisplayUsers();
     fetchAndDisplayWishList();
+    fetchAndDisplayPhotocards
 }
 
 

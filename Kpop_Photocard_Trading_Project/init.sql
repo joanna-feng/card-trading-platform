@@ -1,3 +1,202 @@
+-- DROP tables
+drop table AskFor;
+drop table OfferToTradeOn;
+drop table CreatesPostAndListsIn;
+drop table Exchanges;
+drop table ParticipateInTrade;
+drop table HasCollection;
+drop table HasWishList;
+drop table Features;
+drop table MemberBelongsTo;
+drop table Photocard;
+drop table AlbumInfo;
+drop table OwnsChannel;
+drop table MaleGroup;
+drop table MixGroup;
+drop table FemaleGroup;
+drop table KpopGroup;
+drop table debutInfo;
+drop table AppUser;
+drop table Market;
+
+-- CREATE TABLES
+
+create table Market (
+    region varchar(50) primary key
+);
+
+create table AppUser (
+    userID int primary key,
+    username varchar(50) not null,
+    email varchar(100) not null unique,
+    address varchar(150)
+);
+
+CREATE TABLE DebutInfo (
+    debutDate date primary key,
+    generation int 
+);
+
+create table KpopGroup (
+    groupName  varchar(50) primary key,
+    debutDate  date,
+    generation int,
+    company    varchar(30),
+    foreign key (debutDate) references DebutInfo(debutDate)
+);
+
+create table FemaleGroup (
+    groupName varchar(50) primary key,
+    foreign key (groupName) references KpopGroup(groupName)
+        on delete cascade
+);
+-- ON DELETE CASCADE: if supertype row is removed, the subtype row must go to keep ISA consistent
+
+create table MixGroup (
+    groupName varchar(50) primary key,
+    foreign key (groupName) references KpopGroup(groupName)
+        on delete cascade
+);
+-- ON DELETE CASCADE: if supertype row is removed, the subtype row must go to keep ISA consistent
+
+create table MaleGroup (
+    groupName varchar(50) primary key,
+    foreign key (groupName) references KpopGroup(groupName)
+        on delete cascade
+);
+-- ON DELETE CASCADE: if supertype row is removed, the subtype row must go to keep ISA consistent
+
+create table OwnsChannel (
+    region    varchar(50) not null,
+    channelID int not null,
+    groupName varchar(50) not null,
+    primary key (region, channelID),
+    foreign key (region) references Market(region)
+        on delete cascade,
+    foreign key (groupName) references KpopGroup(groupName)
+        on delete cascade
+);
+-- ON DELETE CASCADE: Channel is a weak entity of market, so if market is deleted the channels under it should be deleted as well.
+-- ON DELETE CASCADE: A group channel belongs to a group; if the group disappears, the channel has no meaning 
+
+create table AlbumInfo (
+    album varchar(100) primary key,
+    company varchar(50)
+);
+
+create table Photocard (
+    cardID int primary key,
+    releaseDate date,
+    album varchar(100),
+    foreign key (album) references AlbumInfo(album)
+        on delete set null
+);
+-- ON DELETE set null: Cards still exist historically without the album information
+
+create table MemberBelongsTo (
+    memberID   int primary key,
+    memberName varchar(50),
+    birthdate  date,
+    groupName  varchar(50) not null,
+    foreign key (groupName) references KpopGroup(groupName)
+        on delete cascade
+);
+-- ON DELETE CASCADE: If a group is deleted, the members it has is deleted as well
+
+create table Features (
+    cardID int not null,
+    memberID int not null,
+    primary key (cardID, memberID),
+    foreign key (cardID) references Photocard(cardID)
+        on delete cascade,
+    foreign key (memberID) references MemberBelongsTo(memberID)
+        on delete cascade
+);
+-- ON DELETE CASCADE: if a card is deleted then there is no such a "features in" relationship
+-- ON DELETE CASCADE: if a member is deleted, the corresponding feature relations are also removed.
+
+create table HasWishList (
+    userID int not null,
+    cardID int not null,
+    preferenceRanking int,
+    primary key (userID, cardID),
+    foreign key (userID) references AppUser(userID)
+        on delete cascade,
+    foreign key (cardID) references Photocard(cardID)
+        on delete cascade
+);
+-- ON DELETE CASCADE: A wishlist entry depend on an user and a card; delete them when parent disappears.
+
+create table HasCollection (
+    userID int not null,
+    cardID int not null,
+    primary key (userID, cardID),
+    foreign key (userID) references AppUser(userID)
+        on delete cascade,
+    foreign key (cardID) references Photocard(cardID)
+        on delete cascade
+);
+-- ON DELETE CASCADE: A collection is owned by a user and references a card; cascade on parent deletes.
+
+create table ParticipateInTrade (
+    tradeID int primary key,
+    status varchar(20),
+    userID1 int not null,
+    userID2 int not null,
+    foreign key (userID1) references AppUser(userID)
+        on delete cascade,
+    foreign key (userID2) references AppUser(userID)
+        on delete cascade
+);
+-- ON DELETE CASCADE: a trade without even one of its participant is invalid
+
+create table Exchanges (
+    cardID int not null,
+    tradeID int not null,
+    primary key (cardID, tradeID),
+    foreign key (cardID) references Photocard(cardID)
+        on delete cascade,
+    foreign key (tradeID) references ParticipateInTrade(tradeID)
+        on delete cascade
+);
+-- ON DELETE CASCADE: exchange rows map cards to trades; cascade when either side is removed.
+
+create table CreatesPostAndListsIn (
+    postID int primary key,
+    status varchar(20),
+    dateTime timestamp,
+    userID int not null,
+    region varchar(50),
+    foreign key (userID) references AppUser(userID)
+        on delete cascade,
+    foreign key (region) references Market(region)
+        on delete cascade
+);
+-- ON DELETE CASCADE: posts belong to users; cascade on user delete
+-- ON DELETE CASCADE: posts are posted on a certain market, if the market is gone then the post is gone
+
+create table OfferToTradeOn (
+    postID int not null,
+    cardID int not null,
+    primary key (postID, cardID),
+    foreign key (postID) references CreatesPostAndListsIn(postID)
+        on delete cascade,
+    foreign key (cardID) references Photocard(cardID)
+        on delete cascade
+);
+-- ON DELETE CASCADE: without the post and the card there is no one who offers the trade and nothing to trade on, so cascade
+
+create table AskFor (
+    postID int not null,
+    cardID int not null,
+    primary key (postID, cardID),
+    foreign key (postID) references CreatesPostAndListsIn(postID)
+        on delete cascade,
+    foreign key (cardID) references Photocard(cardID)
+        on delete cascade
+);
+-- ON DELETE CASCADE: without the post and the card there is no one who asks for a card and nothing to trade on, so cascade
+
 -- INSERT tables
 -- (8) INSERT STATEMENTS
 
@@ -84,6 +283,8 @@ insert into Photocard(cardID, releaseDate, album) values (1002, date '2020-10-02
 insert into Photocard(cardID, releaseDate, album) values (1003, date '2017-11-17', 'Perfect Velvet');
 insert into Photocard(cardID, releaseDate, album) values (1004, date '2017-02-13', 'You Never Walk Alone');
 insert into Photocard(cardID, releaseDate, album) values (1005, date '2018-12-13', 'Love Shot');
+insert into Photocard(cardID, releaseDate, album) values (1006, date '2017-06-01', 'Signal');
+insert into Photocard(cardID, releaseDate, album) values (1007, date '2017-06-15', 'Signal');
 
 insert into MemberBelongsTo(memberID, memberName, birthdate, groupName) values (201, 'Nayeon', date '1995-09-22', 'TWICE');
 insert into MemberBelongsTo(memberID, memberName, birthdate, groupName) values (202, 'Jisoo', date '1995-01-03', 'BLACKPINK');
@@ -96,6 +297,8 @@ insert into Features(cardID, memberID) values (1002, 202);
 insert into Features(cardID, memberID) values (1003, 203);
 insert into Features(cardID, memberID) values (1004, 205);
 insert into Features(cardID, memberID) values (1005, 204);
+insert into Features(cardID, memberID) values (1006, 201); 
+insert into Features(cardID, memberID) values (1007, 201); 
 
 insert into HasWishList(userID, cardID, preferenceRanking) values (1, 1002, 1);
 insert into HasWishList(userID, cardID, preferenceRanking) values (1, 1004, 2);
@@ -104,11 +307,17 @@ insert into HasWishList(userID, cardID, preferenceRanking) values (3, 1005, 1);
 insert into HasWishList(userID, cardID, preferenceRanking) values (5, 1003, 1);
 
 insert into HasCollection(userID, cardID) values (1, 1001);
-insert into HasCollection(userID, cardID) values (2, 1002);
 insert into HasCollection(userID, cardID) values (2, 1003);
 insert into HasCollection(userID, cardID) values (3, 1002);
 insert into HasCollection(userID, cardID) values (4, 1004);
 insert into HasCollection(userID, cardID) values (5, 1005);
+insert into HasCollection(userID, cardID) values (1, 1006);
+insert into HasCollection(userID, cardID) values (1, 1007);
+insert into HasCollection(userID, cardID) values (2, 1001);
+insert into HasCollection(userID, cardID) values (2, 1006);
+insert into HasCollection(userID, cardID) values (2, 1007);
+insert into HasCollection(userID, cardID) values (3, 1006); 
+insert into HasCollection(userID, cardID) values (5, 1007);
 
 insert into ParticipateInTrade(tradeID, status, userID1, userID2) values (9001, 'pending', 1, 2);
 insert into ParticipateInTrade(tradeID, status, userID1, userID2) values (9002, 'completed', 2, 3);
@@ -122,27 +331,43 @@ insert into Exchanges(cardID, tradeID) values (1002, 9002);
 insert into Exchanges(cardID, tradeID) values (1005, 9002);
 insert into Exchanges(cardID, tradeID) values (1004, 9005);
 
-insert into CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
-values (3001, 'open',   TO_TIMESTAMP('2025-10-01 10:00:00', 'YYYY-MM-DD HH24:MI:SS'), 1, 'Canada');
-insert into CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
-values (3002, 'open',   TO_TIMESTAMP('2025-10-02 11:30:00', 'YYYY-MM-DD HH24:MI:SS'), 2, 'USA');
-insert into CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
-values (3003, 'closed', TO_TIMESTAMP('2025-10-03 09:15:00', 'YYYY-MM-DD HH24:MI:SS'), 3, 'Korea');
-insert into CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
-values (3004, 'open',   TO_TIMESTAMP('2025-10-04 21:45:00', 'YYYY-MM-DD HH24:MI:SS'), 4, 'Japan');
-insert into CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
-values (3005, 'open',   TO_TIMESTAMP('2025-10-05 14:20:00', 'YYYY-MM-DD HH24:MI:SS'), 5, 'China');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3001, 'open',   TO_TIMESTAMP('2025-10-01 10:00:00', 'YYYY-MM-DD HH24:MI:SS'), 1, 'Canada');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3006, 'open',   TO_TIMESTAMP('2025-10-02 09:00:00', 'YYYY-MM-DD HH24:MI:SS'), 1, 'Canada');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3007, 'closed', TO_TIMESTAMP('2025-10-03 15:30:00', 'YYYY-MM-DD HH24:MI:SS'), 1, 'Canada');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3008, 'open',   TO_TIMESTAMP('2025-10-04 20:10:00', 'YYYY-MM-DD HH24:MI:SS'), 1, 'Canada');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3002, 'open',   TO_TIMESTAMP('2025-10-02 11:30:00', 'YYYY-MM-DD HH24:MI:SS'), 2, 'USA');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3009, 'closed', TO_TIMESTAMP('2025-10-05 18:45:00', 'YYYY-MM-DD HH24:MI:SS'), 2, 'USA');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3003, 'closed', TO_TIMESTAMP('2025-10-03 09:15:00', 'YYYY-MM-DD HH24:MI:SS'), 3, 'Korea');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3004, 'open',   TO_TIMESTAMP('2025-10-04 21:45:00', 'YYYY-MM-DD HH24:MI:SS'), 4, 'Japan');
+INSERT INTO CreatesPostAndListsIn(postID, status, dateTime, userID, region) 
+VALUES (3005, 'open',   TO_TIMESTAMP('2025-10-05 14:20:00', 'YYYY-MM-DD HH24:MI:SS'), 5, 'China');
 
 insert into OfferToTradeOn(postID, cardID) values (3001, 1001);
 insert into OfferToTradeOn(postID, cardID) values (3002, 1003);
 insert into OfferToTradeOn(postID, cardID) values (3003, 1002);
 insert into OfferToTradeOn(postID, cardID) values (3004, 1004);
 insert into OfferToTradeOn(postID, cardID) values (3005, 1005);
+INSERT INTO OfferToTradeOn(postID, cardID) VALUES (3006, 1002);
+INSERT INTO OfferToTradeOn(postID, cardID) VALUES (3007, 1004);
+INSERT INTO OfferToTradeOn(postID, cardID) VALUES (3008, 1005);
+INSERT INTO OfferToTradeOn(postID, cardID) VALUES (3009, 1001);
 
 insert into AskFor(postID, cardID) values (3001, 1002);
 insert into AskFor(postID, cardID) values (3002, 1001);
 insert into AskFor(postID, cardID) values (3003, 1005);
 insert into AskFor(postID, cardID) values (3004, 1003);
 insert into AskFor(postID, cardID) values (3005, 1004);
+INSERT INTO AskFor(postID, cardID) VALUES (3006, 1003);
+INSERT INTO AskFor(postID, cardID) VALUES (3007, 1001);
+INSERT INTO AskFor(postID, cardID) VALUES (3008, 1002);
+INSERT INTO AskFor(postID, cardID) VALUES (3009, 1005);
 
 commit;

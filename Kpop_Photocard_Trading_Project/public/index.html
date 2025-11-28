@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Database Application - AppUser</title>
+    <title>Database Application</title>
+
     <style>
         table { border-collapse: collapse; width: 80%; margin-bottom: 20px; }
         th, td { border: 1px solid #000; padding: 8px; text-align: left; }
@@ -13,6 +14,7 @@
 </head>
 <body>
 
+<!-- ===================================================================================== -->
 <h1>Database Connection Status:
     <span id="dbStatus"></span>
     <img id="loadingGif" class="loading-gif" src="loading_100px.gif" alt="Loading...">
@@ -20,7 +22,8 @@
 
 <br><hr><br>
 
-<!-- ========================== AppUser Table ========================== -->
+<!-- ===================================================================================== -->
+<!-- SHOW APPUSER TABLE -->
 <h2>Show AppUser Table (For Better Visualization)</h2>
 
 <table id="appUserTable">
@@ -40,7 +43,28 @@
 
 <br><hr><br>
 
-<!-- ========================== HasWishList Table ========================== -->
+<!-- ===================================================================================== -->
+<!-- INSERT INTO APPUSER -->
+<h2>Insert Values into AppUser</h2>
+
+<form id="insertAppUserForm">
+    UserID: <input type="text" id="insertUserID" required><br><br>
+    Username: <input type="text" id="insertUsername" required><br><br>
+    Email: <input type="email" id="insertEmail" required><br><br>
+    Address: <input type="text" id="insertAddress"><br><br>
+    <button type="submit">Insert</button>
+</form>
+
+<p id="insertAppUserMsg"></p>
+
+<br><hr><br>
+
+
+<!-- ======================================================================= -->
+<!-- ===================== QUERY 1 — HASWISHLIST ========================== -->
+<!-- ======================================================================= -->
+
+<!-- 1. SHOW HASWISHLIST TABLE -->
 <h2>Show HasWishList Table (Query 1 Table)</h2>
 
 <table id="wishListTable">
@@ -58,29 +82,13 @@
 
 <br><hr><br>
 
-<!-- ========================== AppUser Insert Form ========================== -->
-<h2>Insert Values into AppUser</h2>
-
-<form id="insertAppUserForm">
-    UserID: <input type="text" id="insertUserID" placeholder="Enter UserID" required> <br><br>
-    Username: <input type="text" id="insertUsername" placeholder="Enter Username" required> <br><br>
-    Email: <input type="email" id="insertEmail" placeholder="Enter Email" required> <br><br>
-    Address: <input type="text" id="insertAddress" placeholder="Enter Address"> <br><br>
-
-    <button type="submit">Insert</button>
-</form>
-
-<p id="insertAppUserMsg"></p>
-
-<br><hr><br>
-
-<!-- ========================== HasWishList Insert Form ========================== -->
+<!-- 1. INSERT INTO HASWISHLIST -->
 <h2>Insert into HasWishList (Query 1)</h2>
 
 <form id="insertHasWishForm">
-    UserID: <input type="text" id="insertWishUserID" required> <br><br>
-    CardID: <input type="text" id="insertWishCardID" required> <br><br>
-    Preference Ranking: <input type="number" id="insertWishPrefRank" required> <br><br>
+    UserID: <input type="text" id="insertWishUserID" required><br><br>
+    CardID: <input type="text" id="insertWishCardID" required><br><br>
+    Preference Ranking: <input type="number" id="insertWishPrefRank" required><br><br>
     <button type="submit">Insert</button>
 </form>
 
@@ -88,7 +96,119 @@
 
 <br><hr><br>
 
-<!-- ========================== AppUser Projection ========================== -->
+
+<!-- ======================================================================= -->
+<!-- ===================== QUERY 2 — UPDATE APPUSER ======================== -->
+<!-- ======================================================================= -->
+
+<h2>Update AppUser (Query 2)</h2>
+
+<p style="font-style: italic; color: #555; margin-top: -10px;">
+    Leave a field blank to keep its original value.
+</p>
+
+<form id="updateAppUserForm">
+    <label>User ID:</label>
+    <input type="text" id="updateUserID"><br><br>
+
+    <label>New Username:</label>
+    <input type="text" id="updateUsername"><br><br>
+
+    <label>New Email:</label>
+    <input type="email" id="updateEmail"><br><br>
+
+    <label>New Address:</label>
+    <input type="text" id="updateAddress"><br><br>
+
+    <button type="submit">Update User</button>
+</form>
+
+<div id="updateUserResultMsg"></div>
+
+<br><hr><br>
+
+
+<!-- ======================================================================= -->
+<!-- ===================== QUERY 3 — MANAGE PHOTOCARDS ===================== -->
+<!-- ======================================================================= -->
+
+<h2>Manage Photocards (Query 3)</h2>
+
+<button id="refreshPhotocards">Refresh Photocards</button>
+
+<table id="photocardTable" border="1">
+    <thead>
+        <tr>
+            <th>Card ID</th>
+            <th>Album</th>
+            <th>Release Date</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<div id="deleteResultMsg"></div>
+
+<br><hr><br>
+
+
+<!-- ======================================================================= -->
+<!-- ===================== QUERY 4 — SEARCH POSTS ========================== -->
+<!-- ======================================================================= -->
+
+<h2>Search Posts (Query 4)</h2>
+
+<form id="searchPostsForm">
+    <div class="cond-row">
+        <span>Filter condition</span>
+
+        <select class="attr">
+            <option value=""></option>
+            <option value="region">Region</option>
+            <option value="status">Status</option>
+            <option value="userID">User ID</option>
+            <option value="postDate">Post Date</option>
+        </select>
+
+        <span>=</span>
+        <input type="text" class="val">
+
+        <button type="button" id="addCondBtn">+</button>
+    </div>
+
+    <div id="extraConds"></div>
+
+    <br>
+    <button type="submit">Search</button>
+</form>
+
+<p id="searchError"></p>
+
+<br>
+
+<table id="postsTable" border="1">
+    <thead>
+        <tr>
+            <th>PostID</th>
+            <th>Status</th>
+            <th>Date</th>
+            <th>UserID</th>
+            <th>Region</th>
+            <th>Offer Photocard ID</th>
+            <th>Ask For Photocard ID</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<br><hr><br>
+
+
+<!-- ======================================================================= -->
+<!-- ===================== QUERY 5 — PROJECTION ============================ -->
+<!-- ======================================================================= -->
+
 <h2>Project Columns from AppUser (Query 5)</h2>
 
 <form id="appUserProjectionForm">
@@ -102,29 +222,144 @@
 </form>
 
 <p id="projectMsg"></p>
-
 <div id="projectionTablesContainer"></div>
 
 <br><hr><br>
-<!-- ========================== Aggregation: User Card Count ========================== -->
+
+
+<!-- ======================================================================= -->
+<!-- ===================== QUERY 6 — BROWSE GROUPS ========================= -->
+<!-- ======================================================================= -->
+
+<h2>Browse K-pop Groups by Type (Query 6)</h2>
+
+<div>
+    <label><input type="checkbox" id="femaleCheckbox" value="Female" checked> Female Groups</label>
+    <label><input type="checkbox" id="maleCheckbox" value="Male" checked> Male Groups</label>
+    <label><input type="checkbox" id="mixedCheckbox" value="Mixed" checked> Mixed Groups</label>
+</div>
+
+<button id="filterGroupsBtn">Filter Groups</button>
+<button id="showAllGroupsBtn">Show All</button>
+
+<table id="groupsTable" border="1">
+    <thead>
+        <tr>
+            <th>Group Name</th>
+            <th>Debut Date</th>
+            <th>Generation</th>
+            <th>Company</th>
+            <th>Type</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<div id="groupsResultMsg"></div>
+
+<br><hr><br>
+
+
+<!-- ======================================================================= -->
+<!-- ===================== QUERY 7 — CARD COUNT ============================ -->
+<!-- ======================================================================= -->
+
 <h2>Aggregation: Number of Cards Owned per User (Query 7)</h2>
 
 <button id="btnUserCardCount">Show Cards Owned by Users</button>
-
 <div id="userCardCountContainer"></div>
 
-<!-- ========================== JS ========================== -->
+<br><hr><br>
+
+
+<!-- ======================================================================= -->
+<!-- ===================== QUERY 8 — ACTIVE TRADERS ======================== -->
+<!-- ======================================================================= -->
+
+<h2>Aggregation with HAVING: Find Active Traders (Query 8)</h2>
+
+<p><em>Identify users with >= X pending trades.</em></p>
+
+<label>Minimum Trades:</label>
+<input type="number" id="minTrades" value="3" min="1">
+<button id="fetchActiveTraders">Find Traders</button>
+
+<table id="activeTraderTable" border="1">
+    <thead>
+        <tr>
+            <th>User ID</th>
+            <th>Username</th>
+            <th>Trade Count</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<div id="activeTraderMsg"></div>
+
+<br><hr><br>
+
+
+<!-- ======================================================================= -->
+<!-- ===================== QUERY 9 — ACTIVE REGIONS ======================== -->
+<!-- ======================================================================= -->
+
+<h2>Active Regions (Query 9)</h2>
+
+<p style="font-style: italic; color: #444; margin-top: -10px;">
+    This query finds active regions - regional posts per users greater than global average.
+</p>
+
+<button id="btnRegionActivity">Show Active Regions</button>
+
+<br><br>
+
+<table id="regionActivityTable" border="1">
+    <thead>
+        <tr>
+            <th>Region</th>
+            <th>Avg Posts per User</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<br><hr><br>
+
+
+<!-- ======================================================================= -->
+<!-- ===================== QUERY 10 — TWICE COLLECTORS ===================== -->
+<!-- ======================================================================= -->
+
+<h2>Users Who Own All TWICE Cards (Query 10)</h2>
+
+<button id="btnTwiceCollectors">Show TWICE Collectors</button>
+
+<br><br>
+
+<table id="twiceCollectorsTable" border="1">
+    <thead>
+        <tr>
+            <th>UserID</th>
+            <th>Username</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<br><hr><br>
+
+
+<!-- ===================================================================================== -->
 <script src="scripts.js"></script>
 <script src="groupby.js"></script>
 
 <script>
-    // Attach listener for inserting wishlist
     const insertHasWishForm = document.getElementById("insertHasWishForm");
     if (insertHasWishForm) {
         insertHasWishForm.addEventListener("submit", insertHasWishList);
     }
 </script>
-
 
 </body>
 </html>
