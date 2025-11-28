@@ -24,7 +24,7 @@
 
 <!-- ===================================================================================== -->
 <!-- SHOW APPUSER TABLE -->
-<h2>Show AppUser Table (For Better Visualization)</h2>
+<h2>Show AppUser Table (For Query 1&2)</h2>
 
 <table id="appUserTable">
     <thead>
@@ -40,22 +40,6 @@
 
 <button id="resetAppUserTable">Reset Table</button>
 <div id="resetResultMsg"></div>
-
-<br><hr><br>
-
-<!-- ===================================================================================== -->
-<!-- INSERT INTO APPUSER -->
-<h2>Insert Values into AppUser</h2>
-
-<form id="insertAppUserForm">
-    UserID: <input type="text" id="insertUserID" required><br><br>
-    Username: <input type="text" id="insertUsername" required><br><br>
-    Email: <input type="email" id="insertEmail" required><br><br>
-    Address: <input type="text" id="insertAddress"><br><br>
-    <button type="submit">Insert</button>
-</form>
-
-<p id="insertAppUserMsg"></p>
 
 <br><hr><br>
 
@@ -132,7 +116,7 @@
 <!-- ===================== QUERY 3 — MANAGE PHOTOCARDS ===================== -->
 <!-- ======================================================================= -->
 
-<h2>Manage Photocards (Query 3)</h2>
+<h2>Delete Photocards (Query 3)</h2>
 
 <button id="refreshPhotocards">Refresh Photocards</button>
 
@@ -157,7 +141,7 @@
 <!-- ===================== QUERY 4 — SEARCH POSTS ========================== -->
 <!-- ======================================================================= -->
 
-<h2>Search Posts (Query 4)</h2>
+<h2>Selection: Search Posts (Query 4)</h2>
 
 <form id="searchPostsForm">
     <div class="cond-row">
@@ -231,7 +215,7 @@
 <!-- ===================== QUERY 6 — BROWSE GROUPS ========================= -->
 <!-- ======================================================================= -->
 
-<h2>Browse K-pop Groups by Type (Query 6)</h2>
+<h2>Join: Browse K-pop Groups by Type (Query 6)</h2>
 
 <div>
     <label><input type="checkbox" id="femaleCheckbox" value="Female" checked> Female Groups</label>
@@ -264,7 +248,7 @@
 <!-- ===================== QUERY 7 — CARD COUNT ============================ -->
 <!-- ======================================================================= -->
 
-<h2>Aggregation: Number of Cards Owned per User (Query 7)</h2>
+<h2>Aggregation with GROUP BY: Number of Cards Owned per User (Query 7)</h2>
 
 <button id="btnUserCardCount">Show Cards Owned by Users</button>
 <div id="userCardCountContainer"></div>
@@ -304,7 +288,7 @@
 <!-- ===================== QUERY 9 — ACTIVE REGIONS ======================== -->
 <!-- ======================================================================= -->
 
-<h2>Active Regions (Query 9)</h2>
+<h2>Nested aggregation with GROUP BY: Find Active Regions (Query 9)</h2>
 
 <p style="font-style: italic; color: #444; margin-top: -10px;">
     This query finds active regions - regional posts per users greater than global average.
@@ -331,7 +315,7 @@
 <!-- ===================== QUERY 10 — TWICE COLLECTORS ===================== -->
 <!-- ======================================================================= -->
 
-<h2>Users Who Own All TWICE Cards (Query 10)</h2>
+<h2>Division: Users Who Own All TWICE Cards (Query 10)</h2>
 
 <button id="btnTwiceCollectors">Show TWICE Collectors</button>
 
