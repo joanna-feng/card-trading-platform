@@ -282,11 +282,14 @@ router.get('/analytics/twice-collectors', async (req, res) => {
     }
 });
 
+// 3. DELETE
+// Fetch the Photocard table
 router.get('/photocards', async (req, res) => {
     const photocards = await appService.fetchPhotocards();
     res.json({ data: photocards });
 });
 
+// Delete a photocard
 router.post("/delete-photocard", async (req, res) => {
     const { cardID } = req.body;
     const deleteResult = await appService.deletePhotocard(cardID);
@@ -297,8 +300,9 @@ router.post("/delete-photocard", async (req, res) => {
     }
 });
 
+// 6. JOIN
+// JOIN all three kinds of kpopgroups then filter out some of them using WHERE values
 router.get("/groups/by-type", async (req, res) => {
-
     const groupTypesParam = req.query.groupTypes;
     
     let groupTypes;
@@ -307,12 +311,20 @@ router.get("/groups/by-type", async (req, res) => {
         groupTypes = groupTypesParam.split(',').map(type => type.trim());
     }
     
-    const groups = await appService.fetchGroupsByType(groupTypes);
-    res.json({ data: groups });
+    try {
+        const groups = await appService.fetchGroupsByType(groupTypes);
+        res.json({ data: groups });
+    } catch (error) {
+        console.error("Controller error:", error);
+        res.json({ data: [] });
+    }
 });
 
+
+// 8. Aggregation with HAVING
+// Find the most active traders by filtering users based on their number of pending trades.
 router.get("/users/active-traders", async (req, res) => {
-    const minTrades = parseInt(req.query.minTrades) || 3;
+    const minTrades = parseInt(req.query.minTrades) || 1;
     const traders = await appService.fetchActiveTraders(minTrades);
     res.json({ data: traders });
 });

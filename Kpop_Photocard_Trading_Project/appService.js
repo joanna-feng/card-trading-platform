@@ -490,6 +490,9 @@ async function usersWithAllTwiceCards() {
     }).catch(() => ({ rows: [] }));
 }
 
+//----------------------------------------------------------
+// 3. DELETE
+// Fetch the Photocard table
 async function fetchPhotocards() {
     return await withOracleDB(async (connection) => {
         const result = await connection.execute(
@@ -503,6 +506,7 @@ async function fetchPhotocards() {
     });
 }
 
+// Delete a photocard
 async function deletePhotocard(cardID){
     return await withOracleDB(async (connection) => {
         const deleteResult = await connection.execute(
@@ -526,6 +530,8 @@ async function deletePhotocard(cardID){
     });
 }
 
+// 6. JOIN
+// JOIN all three kinds of kpopgroups then filter out some of them using WHERE values
 async function fetchGroupsByType(groupTypes = ['Female', 'Male', 'Mixed']) {
     return await withOracleDB(async (connection) => {
         const typeMap = {
@@ -561,11 +567,14 @@ async function fetchGroupsByType(groupTypes = ['Female', 'Male', 'Mixed']) {
         
         const result = await connection.execute(sql, [], { outFormat: oracledb.OUT_FORMAT_OBJECT });
         return result.rows;
-    }).catch(() => {
+    }).catch((error) => {
+        console.error("FETCH GROUP BY TYPE ERROR:", error.message);
         return [];
     });
 }
 
+// 8. Aggregation with HAVING
+// Find the most active traders by filtering users based on their number of pending trades.
 async function fetchActiveTraders(minTrades = 1) {
     return await withOracleDB(async (connection) => {
         minTrades = Number(minTrades);

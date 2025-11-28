@@ -556,6 +556,7 @@ async function fetchAndDisplayGroups() {
     
     // Get selected group types from checkboxes
     const selectedTypes = [];
+    tableBody.innerHTML = '';
     
     if (document.getElementById('femaleCheckbox').checked) {
         selectedTypes.push('Female');
@@ -570,40 +571,60 @@ async function fetchAndDisplayGroups() {
     // If nothing selected, show message
     if (selectedTypes.length === 0) {
         messageElement.textContent = "Please select at least one group type.";
-        tableBody.innerHTML = '';
+        messageElement.style.color = 'orange';
         return;
     }
     
     const queryString = selectedTypes.join(',');
     
-    const response = await fetch(`/groups/by-type?groupTypes=${queryString}`, {
-        method: 'GET'
-    });
-    
-    const responseData = await response.json();
-    const groups = responseData.data;
+    try {
+        const response = await fetch(`/groups/by-type?groupTypes=${queryString}`, {
+            method: 'GET'
+        });
+        
+        const responseData = await response.json();
+        if (!responseData || !responseData.data) {
+            console.error("Invalid response format:", responseData);
+            messageElement.textContent = "Error: Invalid response from server.";
+            messageElement.style.color = 'red';
+            return;
+        }
 
-    tableBody.innerHTML = '';
-    
-    if (groups.length === 0) {
-        messageElement.textContent = "No groups found for selected types.";
-        return;
+        const groups = responseData.data;
+
+        if (!Array.isArray(groups)) {
+            console.error("Expected array but got:", groups);
+            messageElement.textContent = "Error: Invalid data format.";
+            messageElement.style.color = 'red';
+            return;
+        }
+        
+        if (groups.length === 0) {
+            messageElement.textContent = "No groups found for selected types.";
+            messageElement.style.color = 'orange';
+            return;
+        }
+        
+        groups.forEach(group => {
+            const row = tableBody.insertRow();
+            row.insertCell(0).textContent = group.GROUPNAME;
+            
+            const debutDate = new Date(group.DEBUTDATE);
+            const formattedDate = debutDate.toISOString().split('T')[0];
+            row.insertCell(1).textContent = formattedDate;
+            
+            row.insertCell(2).textContent = group.GENERATION;
+            row.insertCell(3).textContent = group.COMPANY;
+            row.insertCell(4).textContent = group.GROUPTYPE;
+        });
+        
+        messageElement.textContent = `Found ${groups.length} groups.`;
+        messageElement.style.color = 'green';
+    } catch (error) {
+        console.error("Frontend error:", error);
+        messageElement.textContent = "Network error: Unable to connect to server.";
+        messageElement.style.color = 'red';
     }
-    
-    groups.forEach(group => {
-        const row = tableBody.insertRow();
-        row.insertCell(0).textContent = group.GROUPNAME;
-        
-        const debutDate = new Date(group.DEBUTDATE);
-        const formattedDate = debutDate.toISOString().split('T')[0];
-        row.insertCell(1).textContent = formattedDate;
-        
-        row.insertCell(2).textContent = group.GENERATION;
-        row.insertCell(3).textContent = group.COMPANY;
-        row.insertCell(4).textContent = group.GROUPTYPE;
-    });
-    
-    messageElement.textContent = `Found ${groups.length} groups.`;
 }
 
 // Show all groups

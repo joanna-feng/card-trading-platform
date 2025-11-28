@@ -113,10 +113,10 @@
 
 
 <!-- ======================================================================= -->
-<!-- ===================== QUERY 3 — MANAGE PHOTOCARDS ===================== -->
+<!-- ===================== QUERY 3 — DELETE PHOTOCARDS ===================== -->
 <!-- ======================================================================= -->
 
-<h2>Delete Photocards (Query 3)</h2>
+<h2>Delete: Delete Photocards (Query 3)</h2>
 
 <button id="refreshPhotocards">Refresh Photocards</button>
 
@@ -212,7 +212,7 @@
 
 
 <!-- ======================================================================= -->
-<!-- ===================== QUERY 6 — BROWSE GROUPS ========================= -->
+<!-- ===================== QUERY 6 — JOIN GROUPS =========================== -->
 <!-- ======================================================================= -->
 
 <h2>Join: Browse K-pop Groups by Type (Query 6)</h2>
@@ -262,10 +262,11 @@
 
 <h2>Aggregation with HAVING: Find Active Traders (Query 8)</h2>
 
-<p><em>Identify users with >= X pending trades.</em></p>
+<p><em>Identify the most active traders by filtering users based on their number of pending trades. </em></p>
+<p><em>Example: Entering "2" will display users who have 2 or more pending trades.</em></p>
 
 <label>Minimum Trades:</label>
-<input type="number" id="minTrades" value="3" min="1">
+<input type="number" id="minTrades" min="1">
 <button id="fetchActiveTraders">Find Traders</button>
 
 <table id="activeTraderTable" border="1">
