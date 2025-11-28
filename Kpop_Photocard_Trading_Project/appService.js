@@ -407,6 +407,19 @@ async function searchPosts(payload) {
                 case "postDate":
                     expr = `TRUNC(p.dateTime) = TO_DATE(:${bindName}, 'YYYY-MM-DD')`;
                     break;
+            
+                case "postID":
+                    expr = `p.postID = :${bindName}`;
+                    break;
+            
+                case "offerCardID":
+                    expr = `ot.cardID = :${bindName}`;
+                    break;
+            
+                case "askCardID":
+                    expr = `af.cardID = :${bindName}`;
+                    break;
+            
                 default:
                     continue;
             }

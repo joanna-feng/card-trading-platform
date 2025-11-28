@@ -354,11 +354,10 @@ async function searchPosts(event) {
             }
         }
 
-        if (attr === "userID") {
+        if (attr === "postID" || attr === "offerCardID" || attr === "askCardID") {
             if (!/^\d+$/.test(value)) {
-                errorElem.textContent =
-                    "User ID must be an integer.";
-                throw new Error("Invalid userID");
+                errorElem.textContent = `${attr} must be an integer.`;
+                throw new Error("Invalid integer");
             }
         }
 
@@ -436,10 +435,13 @@ function addNewConditionRow() {
 
         <select class="attr">
             <option value=""></option>
-            <option value="region">Region</option>
-            <option value="status">Status</option>
-            <option value="userID">User ID</option>
-            <option value="postDate">Post Date</option>
+<option value="region">Region</option>
+<option value="status">Status</option>
+<option value="userID">User ID</option>
+<option value="postDate">Post Date</option>
+<option value="postID">Post ID</option>
+<option value="offerCardID">Offer Photocard ID</option>
+<option value="askCardID">Ask For Photocard ID</option>
         </select>
 
         <span>=</span>
